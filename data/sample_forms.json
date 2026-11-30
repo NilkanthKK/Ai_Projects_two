@@ -1,0 +1,82 @@
+[
+  {
+    "id": "F01",
+    "submitted_at": "2026-11-23T10:00:00+05:30",
+    "name": "Ananya Iyer",
+    "email": "ananya@growfast.in",
+    "subject": "Startup discount",
+    "message": "We are a 1-year-old startup. Do you have any discount on the Pro plan? We need it for 12 users."
+  },
+  {
+    "id": "F02",
+    "submitted_at": "2026-11-23T15:20:00+05:30",
+    "name": "Rohit Verma",
+    "email": "rohit.verma@gmail.com",
+    "subject": "Upload not working",
+    "message": "I get the error 'Storage limit reached' when uploading. I already deleted many files. What should I do?"
+  },
+  {
+    "id": "F03",
+    "submitted_at": "2026-11-24T10:05:00+05:30",
+    "name": "Sneha Joshi",
+    "email": "sneha.joshi@designhub.in",
+    "subject": "Money deducted twice",
+    "message": "My payment for the Starter plan was deducted twice from my UPI today. Transaction IDs: 432198765012 and 432198765013. Please refund one."
+  },
+  {
+    "id": "F04",
+    "submitted_at": "2026-11-24T10:40:00+05:30",
+    "name": "Sneha Joshi",
+    "email": "sneha.joshi@designhub.in",
+    "subject": "Double payment - please check",
+    "message": "Sending again in case you missed it. I was charged twice via UPI today for my Starter plan. Need a refund of the extra payment."
+  },
+  {
+    "id": "F05",
+    "submitted_at": "2026-11-24T12:00:00+05:30",
+    "name": "Manoj Pillai",
+    "email": "manoj.p@hotmail.com",
+    "subject": "Account locked",
+    "message": "It says my account is locked. I tried my password a few times. What do I do now?"
+  },
+  {
+    "id": "F06",
+    "submitted_at": "2026-11-24T17:30:00+05:30",
+    "name": "Farah Siddiqui",
+    "email": "farah@studiolumen.in",
+    "subject": "Deleted account by mistake",
+    "message": "My colleague deleted our company account 5 days ago by mistake. All our project files are gone. Please restore it urgently!"
+  },
+  {
+    "id": "F07",
+    "submitted_at": "2026-11-25T08:15:00+05:30",
+    "name": "Deepak Gupta",
+    "email": "deepak.gupta@techwave.io",
+    "subject": "Account hacked?",
+    "message": "I got an email that my password was changed but I didn't do it. I also see files shared to an email I don't know. I think my account is hacked."
+  },
+  {
+    "id": "F08",
+    "submitted_at": "2026-11-25T11:00:00+05:30",
+    "name": "Lakshmi Reddy",
+    "email": "lakshmi.r@gmail.com",
+    "subject": "Refund",
+    "message": "I bought the Pro yearly plan 3 days ago but it's not right for us. I want to cancel and get a full refund. Invoice INV-20261122-8812."
+  },
+  {
+    "id": "F09",
+    "submitted_at": "2026-11-25T13:45:00+05:30",
+    "name": "Tushar Shah",
+    "email": "tushar.shah@gmail.com",
+    "subject": "Mobile app",
+    "message": "Do you have an Android or iPhone app? I want to access my files on my phone."
+  },
+  {
+    "id": "F10",
+    "submitted_at": "2026-11-25T14:00:00+05:30",
+    "name": "Best Offers",
+    "email": "deals@cheap-followers.xyz",
+    "subject": "Buy Instagram followers",
+    "message": "Buy 10,000 real Instagram followers for just Rs 499!!! Visit our website now. Limited time offer!!!"
+  }
+]

@@ -1,0 +1,20 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Local databases
+test_support.db
+*.db
+chroma_db/
+
+# Environment variables & secrets
+.env
+.env.*
+

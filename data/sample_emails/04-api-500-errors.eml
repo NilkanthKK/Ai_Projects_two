@@ -1,0 +1,22 @@
+From: Arjun Rao <arjun@finlytics.in>
+To: Acme Cloud Support <support@acmecloud.com>
+Subject: URGENT: API returning 500 errors since morning
+Date: Tue, 24 Nov 2026 08:45:00 +0530
+Message-ID: <e04.dev@finlytics.in>
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+Hi team,
+
+Since about 7 AM IST, all our calls to POST https://api.acmecloud.com/v2/file=
+s are failing with 500 Internal Server Error. Our production app is down beca=
+use of this.
+
+Sample request_id: req_8f3a2c91d7
+Status page shows everything is fine.
+
+We are on the Pro plan. Please look into this urgently.
+
+Arjun Rao
+CTO, Finlytics
