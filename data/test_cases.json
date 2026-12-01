@@ -263,6 +263,72 @@
       }
     },
     {
+      "id": "C17",
+      "channel": "chat",
+      "session_id": "s17",
+      "messages": [
+        "mera payment faild ho gaya hai do bar"
+      ],
+      "expected": {
+        "create_ticket": false,
+        "category": "Billing",
+        "priority": "Low",
+        "action": "reply",
+        "team": null,
+        "notes": "Payment failed, no money deducted -> KB 09 steps in Hinglish, no ticket ('do bar fail' is not 'charged twice')"
+      }
+    },
+    {
+      "id": "C18",
+      "channel": "chat",
+      "session_id": "s18",
+      "messages": [
+        "mere account se paise kat gaye lekin payment failed dikha raha hai"
+      ],
+      "expected": {
+        "create_ticket": true,
+        "category": "Billing",
+        "priority": "High",
+        "action": "forward",
+        "team": "Finance",
+        "notes": "Money deducted but payment failed -> Finance ticket"
+      }
+    },
+    {
+      "id": "C19",
+      "channel": "chat",
+      "session_id": "s19",
+      "messages": [
+        "My payment failed",
+        "I updated my card and clicked Retry payment but it still fails"
+      ],
+      "expected": {
+        "create_ticket": true,
+        "category": "Billing",
+        "priority": "Medium",
+        "action": "forward",
+        "team": "Finance",
+        "notes": "KB steps didn't help -> ticket"
+      }
+    },
+    {
+      "id": "C20",
+      "channel": "chat",
+      "session_id": "s20",
+      "messages": [
+        "mera payment fail ho gaya hai",
+        "15 din se fail hai"
+      ],
+      "expected": {
+        "create_ticket": true,
+        "category": "Billing",
+        "priority": "High",
+        "action": "forward",
+        "team": "Finance",
+        "notes": "Payment failing 15 days (account already read-only per KB Day 14) -> Finance ticket"
+      }
+    },
+    {
       "id": "E01",
       "channel": "email",
       "file": "sample_emails/01-double-charge.eml",

@@ -19,6 +19,8 @@ uv run streamlit run app.py
 
 `.env`:
 - `GROQ_API_KEY` (required), `GROQ_MODEL_NAME` (optional, default `openai/gpt-oss-120b`)
+- `GROQ_FALLBACK_MODELS` (optional, comma-separated, default `openai/gpt-oss-20b`): used automatically when the main
+  model is rate-limited (e.g. Groq daily token limit) or unavailable, so chat never stops with "assistant is busy"
 - `API_URL` (frontend, optional, default `http://127.0.0.1:8000`)
 - `SUPPORT_DB` (backend, optional, default `support.db`)
 

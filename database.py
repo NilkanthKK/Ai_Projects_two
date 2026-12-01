@@ -169,6 +169,7 @@ def ensure_conversation(conv_id: str, channel: str, customer_email: str = None, 
     if row:
         conn.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (now, conv_id))
     else:
+        print("Creating conversation", conv_id, title_hint)
         conn.execute(
             "INSERT INTO conversations (id, title, channel, customer_email, source, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (conv_id, make_title(title_hint), channel, customer_email, source, now, now)

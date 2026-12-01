@@ -1,23 +1,27 @@
 """
 LangGraph workflow for every customer message (chat, email and form use the same graph).
 
-    START -> prepare -> guard --(ignored / injection)--------------------------------> finish -> END
-                          |
-                          v
-                     status_check --(ticket status question)-------------------------> finish
-                          |
-                          v
-                     retrieve_kb -> llm_decide -> apply_rules -> ticket --(merged)----> finish
-                                                                   |
-                                                                   v
-                                                              build_reply ----------> finish
+    START -> prepare -> agent --ignore--------> ignore ----------------------------------------> finish -> END
+                          |---refuse--------> refuse ----------------------------------------> finish
+                          |---ticket_status-> status_check ----------------------------------> finish
+                          |---small_talk----> small_talk ------------------------------------> finish
+                          '---kb_answer-----> retrieve_kb -> llm_decide -> apply_rules
+                                                                              |--needs ticket--> ticket --merged--> finish
+                                                                              |                   '--> build_reply -> finish
+                                                                              '--no ticket----> build_reply -> finish
 
-Each node does one job; the business logic itself lives in rag_engine.py (KB, LLM, rules, templates).
+`agent` is the router: it looks at the message and decides which node handles it, so only the nodes that are
+really needed run (and show up in LangSmith). Cheap, certain cases (auto-replies, prompt injection, ticket status,
+"hi"/"thanks") are handled without any LLM call. For everything else the LLM in `llm_decide` decides whether a
+human team must act, and that decision routes to `ticket` or straight to `build_reply`.
+
+The graph is run with .stream() so callers can show progress node by node (see run_support_graph).
+The business logic itself lives in rag_engine.py (KB, LLM, rules, templates).
 """
 import operator
 import os
 import re
-from typing import Annotated, Optional, TypedDict
+from typing import Annotated, Callable, Optional, TypedDict
 
 from langgraph.graph import StateGraph, START, END
 
@@ -37,28 +41,46 @@ from database import (
 )
 
 
-class SupportState(TypedDict, total=False):
-    # ---- input
-    user_text: str
-    session_id: str
-    channel: str
+class SupportInput(TypedDict, total=False):
+    """What the graph receives (this is what LangSmith shows as the run's Input)."""
+    input: str                      # the customer's message
+    channel: str                    # chat | email | form
     sender_email: str
+    session_id: str
+    subject: Optional[str]
     thread_id: Optional[str]
+    is_thread_reply: bool
     is_auto_reply_header: bool
     source: str
-    subject: Optional[str]
-    is_thread_reply: bool
     user_msg_id: Optional[int]
+
+
+class SupportOutput(TypedDict, total=False):
+    """What the graph returns (this is what LangSmith shows as the run's Output)."""
+    output: str                     # the reply sent to the customer
+    route: str                      # what the agent decided
+    model: Optional[str]            # which LLM in the model chain answered (None = no LLM needed)
+    ticket_id: Optional[int]
+    category: Optional[str]
+    priority: Optional[str]
+    team: Optional[str]
+    action: Optional[str]
+    graph_path: list
+    result: dict                    # full decision (used by the API / UI / tests)
+
+
+class SupportState(SupportInput, SupportOutput, total=False):
     # ---- derived
+    user_text: str
     lang: str
     is_first_message: bool
     effective_thread_id: Optional[str]
+    route_reason: str
     history_str: str
     context: str
+    prev_user_text: str
     retrieved_sources: list
     decision: eng.AssistantDecision
-    # ---- output
-    result: dict
     reply: Optional[str]
     graph_path: Annotated[list, operator.add]   # which nodes ran (shown to the support team)
 
@@ -67,17 +89,19 @@ class SupportState(TypedDict, total=False):
 
 def prepare(state: SupportState) -> dict:
     """Save the customer message, detect language, work out the thread."""
+    text = state["input"]
     sender = (state.get("sender_email") or "user@chat.com").strip().lower()
     msg_id = state.get("user_msg_id")
     if msg_id is None:
         ensure_conversation(state["session_id"], state["channel"], sender, state.get("source", "user"),
-                            title_hint=state.get("subject") or state["user_text"])
-        msg_id = save_message(state["session_id"], state["channel"], sender, "user", state["user_text"])
+                            title_hint=state.get("subject") or text)
+        msg_id = save_message(state["session_id"], state["channel"], sender, "user", text)
     is_first = sum(1 for m in get_chat_history(state["session_id"], limit=3) if m["role"] == "user") == 1
     return {
+        "user_text": text,
         "sender_email": sender,
         "user_msg_id": msg_id,
-        "lang": eng.detect_language(state["user_text"]),
+        "lang": eng.detect_language(text),
         "is_first_message": is_first,
         # For chat a whole session is one "thread"; for email it's the mail thread
         "effective_thread_id": state.get("thread_id") or (state["session_id"] if state["channel"] == "chat" else None),
@@ -85,34 +109,48 @@ def prepare(state: SupportState) -> dict:
     }
 
 
-def guard(state: SupportState) -> dict:
-    """Out-of-office / auto-replies are ignored; prompt injection is refused. No LLM call."""
+def agent(state: SupportState) -> dict:
+    """Router: decide which node should handle this message."""
+    text, channel = state["user_text"], state["channel"]
     if state.get("is_auto_reply_header"):
-        return {
-            "result": eng._result(intent="out_of_office", category="Spam/Other", action="ignore",
-                                  summary="Automatic reply (Auto-Submitted header)",
-                                  reason="Email has an Auto-Submitted header (out-of-office / auto-reply) -> ignored, no ticket."),
-            "reply": "*(Ignored: automatic / out-of-office reply)*",
-            "graph_path": ["guard:ignored"],
-        }
-    if eng._is_prompt_injection(state["user_text"]):
-        return {
-            "result": eng._result(intent="injection", category="Spam/Other", action="reply",
-                                  summary="Attempt to override assistant rules",
-                                  reason="Message tries to override the assistant's rules / perform admin actions. Refused; no data changed."),
-            "reply": eng.tr("injection", state["lang"]),
-            "graph_path": ["guard:injection"],
-        }
-    return {"graph_path": ["guard"]}
+        route, why = "ignore", "Email has an Auto-Submitted header (out-of-office / auto-reply)."
+    elif eng._is_prompt_injection(text):
+        route, why = "refuse", "Message tries to override the assistant's rules / perform admin actions."
+    elif eng._detect_status_query(text)[0]:
+        route, why = "ticket_status", "Customer asks about an existing ticket -> read it from the database."
+    elif channel == "chat" and eng.small_talk_kind(text):
+        route, why = "small_talk", f"Pure small talk ({eng.small_talk_kind(text)}) -> friendly reply, no LLM / ticket."
+    else:
+        route, why = "kb_answer", "Needs an answer from the help articles and a ticket decision -> RAG + LLM."
+    return {"route": route, "route_reason": why, "graph_path": [f"agent:{route}"]}
+
+
+def ignore(state: SupportState) -> dict:
+    """Out-of-office / auto-replies: no reply, no ticket."""
+    return {
+        "result": eng._result(intent="out_of_office", category="Spam/Other", action="ignore",
+                              summary="Automatic reply (Auto-Submitted header)",
+                              reason="Email has an Auto-Submitted header (out-of-office / auto-reply) -> ignored, no ticket."),
+        "reply": "*(Ignored: automatic / out-of-office reply)*",
+        "graph_path": ["ignore"],
+    }
+
+
+def refuse(state: SupportState) -> dict:
+    """Prompt injection: polite refusal, nothing in the database changes."""
+    return {
+        "result": eng._result(intent="injection", category="Spam/Other", action="reply",
+                              summary="Attempt to override assistant rules",
+                              reason="Message tries to override the assistant's rules / perform admin actions. Refused; no data changed."),
+        "reply": eng.tr("injection", state["lang"]),
+        "graph_path": ["refuse"],
+    }
 
 
 def status_check(state: SupportState) -> dict:
     """'What's the status of ticket #1?' -> answer from the DB, never create a ticket."""
     lang = state["lang"]
-    is_status, asked_id = eng._detect_status_query(state["user_text"])
-    if not is_status:
-        return {"graph_path": ["status_check"]}
-
+    _, asked_id = eng._detect_status_query(state["user_text"])
     if asked_id is not None:
         ticket = get_ticket_status(asked_id)
         if not ticket:
@@ -132,7 +170,18 @@ def status_check(state: SupportState) -> dict:
         "result": eng._result(intent="status", summary=summary,
                               reason="Customer asked about an existing ticket -> status read from database, no new ticket."),
         "reply": reply,
-        "graph_path": ["status_check:answered"],
+        "graph_path": ["status_check"],
+    }
+
+
+def small_talk(state: SupportState) -> dict:
+    """Hi / thanks / bye in chat -> template reply in the customer's language, no LLM call, no ticket."""
+    kind = eng.small_talk_kind(state["user_text"]) or "greeting"
+    return {
+        "result": eng._result(intent="small_talk", action="reply", summary=state["user_text"][:100],
+                              reason=f"Small talk ({kind}) -> friendly reply, no ticket."),
+        "reply": eng.tr(f"smalltalk_{kind}", state["lang"]),
+        "graph_path": ["small_talk"],
     }
 
 
@@ -144,6 +193,7 @@ def retrieve_kb(state: SupportState) -> dict:
     query = f"{prev_user}\n{user_text}" if prev_user and len(user_text) < 120 else user_text
     docs = eng.retriever.invoke(query)
     return {
+        "prev_user_text": prev_user,
         "history_str": "\n".join(f"{m['role']}: {m['content']}" for m in history) or "(no earlier messages)",
         "context": "\n\n".join(f"[Source: {os.path.basename(d.metadata.get('source', ''))}]\n{d.page_content}" for d in docs),
         "retrieved_sources": list(dict.fromkeys(os.path.basename(d.metadata.get("source", "")) for d in docs)),
@@ -167,8 +217,8 @@ Customer language: {eng.LANG_LABEL[state['lang']]}
 
 Return the JSON object now."""
     try:
-        decision = eng._invoke_llm([("system", eng.SYSTEM_PROMPT), ("human", human_input)])
-        return {"decision": decision, "graph_path": ["llm_decide"]}
+        decision, model = eng._invoke_llm([("system", eng.SYSTEM_PROMPT), ("human", human_input)])
+        return {"decision": decision, "model": model, "graph_path": [f"llm_decide:{model.split('/')[-1]}"]}
     except Exception as e:
         if state["channel"] == "chat":
             # Live customer: chat_worker tells them to retry in their language, no junk ticket
@@ -185,7 +235,8 @@ Return the JSON object now."""
 
 def apply_rules(state: SupportState) -> dict:
     """Deterministic TASK.md rules on top of the LLM + chat title + verified sources."""
-    decision = eng.apply_business_rules(state["decision"], state["user_text"], state["channel"])
+    decision = eng.apply_business_rules(state["decision"], state["user_text"], state["channel"],
+                                        prev_user_text=state.get("prev_user_text", ""))
 
     # Claude-style automatic chat title from the first message
     if state["channel"] == "chat" and state.get("is_first_message") and decision.chat_title:
@@ -196,7 +247,7 @@ def apply_rules(state: SupportState) -> dict:
                if os.path.basename(s) in state["retrieved_sources"]]
     return {
         "decision": decision,
-        "result": eng._result(decision, sources=sources, language=state["lang"]),
+        "result": eng._result(decision, sources=sources, language=state["lang"], model=state.get("model")),
         "graph_path": ["apply_rules"],
     }
 
@@ -208,16 +259,15 @@ def ticket(state: SupportState) -> dict:
     channel, sender, lang = state["channel"], state["sender_email"], state["lang"]
 
     existing, merge_reason = None, ""
-    if d.action != "ignore":
-        thread_ticket = get_thread_ticket(state["effective_thread_id"])
-        if thread_ticket and channel != "chat" and state.get("is_thread_reply"):
-            existing, merge_reason = thread_ticket, "Customer replied in the same email thread -> added to existing ticket."
-        elif thread_ticket and channel == "chat" and d.create_ticket and thread_ticket["category"] == d.category:
-            existing, merge_reason = thread_ticket, "Same problem raised again in the same chat -> added to existing ticket."
-        elif d.create_ticket:
-            dup = find_duplicate_ticket(sender, d.category, d.summary or state["user_text"])
-            if dup:
-                existing, merge_reason = dup, f"Same customer sent the same problem again (ticket #{dup['id']}) -> merged, no new ticket."
+    thread_ticket = get_thread_ticket(state["effective_thread_id"])
+    if thread_ticket and channel != "chat" and state.get("is_thread_reply"):
+        existing, merge_reason = thread_ticket, "Customer replied in the same email thread -> added to existing ticket."
+    elif thread_ticket and channel == "chat" and d.create_ticket and thread_ticket["category"] == d.category:
+        existing, merge_reason = thread_ticket, "Same problem raised again in the same chat -> added to existing ticket."
+    elif d.create_ticket:
+        dup = find_duplicate_ticket(sender, d.category, d.summary or state["user_text"])
+        if dup:
+            existing, merge_reason = dup, f"Same customer sent the same problem again (ticket #{dup['id']}) -> merged, no new ticket."
 
     if existing:
         merge_into_ticket(existing, d.summary, f"{merge_reason} Message: {d.summary}", d.priority)
@@ -287,36 +337,70 @@ def build_reply(state: SupportState) -> dict:
 def finish(state: SupportState) -> dict:
     """Save the assistant reply with the decision, and simulate the email for email/form customers."""
     result = dict(state["result"])
+    result["route"] = state.get("route")
     result["graph_path"] = state.get("graph_path", []) + ["finish"]
     result = eng._finish(result, state["reply"], state["session_id"], state["channel"],
                          state["sender_email"], state.get("subject"))
-    return {"result": result, "graph_path": ["finish"]}
+    return {
+        "result": result,
+        "output": result["reply"],
+        "model": result.get("model"),
+        "ticket_id": result.get("ticket_id"),
+        "category": result.get("category"),
+        "priority": result.get("priority"),
+        "team": result.get("team"),
+        "action": result.get("action"),
+        "graph_path": ["finish"],
+    }
 
 
 # ------------------------------------------------------------------ routing
 
-def _done_or(next_node: str):
-    """If a node already produced the final reply, jump to finish."""
-    def route(state: SupportState) -> str:
-        return "finish" if state.get("reply") is not None else next_node
-    return route
+AGENT_ROUTES = {
+    "ignore": "ignore",
+    "refuse": "refuse",
+    "ticket_status": "status_check",
+    "small_talk": "small_talk",
+    "kb_answer": "retrieve_kb",
+}
+
+
+def route_from_agent(state: SupportState) -> str:
+    return AGENT_ROUTES.get(state.get("route"), "retrieve_kb")
+
+
+def route_after_rules(state: SupportState) -> str:
+    """Go to `ticket` only when a ticket must be created or an email thread reply must update one."""
+    d = state["decision"]
+    if d.action == "ignore":
+        return "build_reply"
+    if d.create_ticket or (state["channel"] != "chat" and state.get("is_thread_reply")):
+        return "ticket"
+    return "build_reply"
+
+
+def route_after_ticket(state: SupportState) -> str:
+    """Merged into an existing ticket -> reply is already written."""
+    return "finish" if state.get("reply") is not None else "build_reply"
 
 
 def build_graph():
-    g = StateGraph(SupportState)
-    for name, fn in [("prepare", prepare), ("guard", guard), ("status_check", status_check),
-                     ("retrieve_kb", retrieve_kb), ("llm_decide", llm_decide), ("apply_rules", apply_rules),
-                     ("ticket", ticket), ("build_reply", build_reply), ("finish", finish)]:
+    g = StateGraph(SupportState, input_schema=SupportInput, output_schema=SupportOutput)
+    for name, fn in [("prepare", prepare), ("agent", agent), ("ignore", ignore), ("refuse", refuse),
+                     ("status_check", status_check), ("small_talk", small_talk), ("retrieve_kb", retrieve_kb),
+                     ("llm_decide", llm_decide), ("apply_rules", apply_rules), ("ticket", ticket),
+                     ("build_reply", build_reply), ("finish", finish)]:
         g.add_node(name, fn)
 
     g.add_edge(START, "prepare")
-    g.add_edge("prepare", "guard")
-    g.add_conditional_edges("guard", _done_or("status_check"), ["status_check", "finish"])
-    g.add_conditional_edges("status_check", _done_or("retrieve_kb"), ["retrieve_kb", "finish"])
+    g.add_edge("prepare", "agent")
+    g.add_conditional_edges("agent", route_from_agent, list(dict.fromkeys(AGENT_ROUTES.values())))
+    for node in ("ignore", "refuse", "status_check", "small_talk"):
+        g.add_edge(node, "finish")
     g.add_edge("retrieve_kb", "llm_decide")
     g.add_edge("llm_decide", "apply_rules")
-    g.add_edge("apply_rules", "ticket")
-    g.add_conditional_edges("ticket", _done_or("build_reply"), ["build_reply", "finish"])
+    g.add_conditional_edges("apply_rules", route_after_rules, ["ticket", "build_reply"])
+    g.add_conditional_edges("ticket", route_after_ticket, ["build_reply", "finish"])
     g.add_edge("build_reply", "finish")
     g.add_edge("finish", END)
     return g.compile()
@@ -325,9 +409,34 @@ def build_graph():
 support_graph = build_graph()
 
 
-def run_support_graph(**inputs) -> dict:
-    final_state = support_graph.invoke({**inputs, "graph_path": []})
-    return final_state["result"]
+def run_support_graph(user_text: str, on_step: Optional[Callable[[str, dict], None]] = None, **inputs) -> dict:
+    """
+    Streams the graph node by node (stream_mode="updates").
+    on_step(node_name, update) is called after every node so the UI can show live progress.
+    Returns the final decision dict (same shape as before).
+    """
+    payload = {"input": user_text, **{k: v for k, v in inputs.items() if v is not None}}
+    config = {
+        "run_name": f"Support Agent ({inputs.get('channel', 'chat')})",
+        "tags": [inputs.get("channel", "chat")],
+        "metadata": {"session_id": inputs.get("session_id"), "channel": inputs.get("channel"),
+                     "sender_email": inputs.get("sender_email")},
+    }
+    result = None
+    # output_keys: stream() would otherwise report the whole internal state as the run's output in LangSmith
+    for chunk in support_graph.stream(payload, config=config, stream_mode="updates",
+                                      output_keys=list(SupportOutput.__annotations__)):
+        for node, update in chunk.items():
+            if on_step:
+                try:
+                    on_step(node, update or {})
+                except Exception:
+                    pass  # progress display must never break the answer
+            if node == "finish":
+                result = update["result"]
+    if result is None:
+        raise RuntimeError("Support graph finished without a result")
+    return result
 
 
 def graph_mermaid() -> str:

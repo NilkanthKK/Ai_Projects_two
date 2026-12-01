@@ -139,14 +139,18 @@ def api_list_conversations(search: str = ""):
 @app.get("/conversations/{conv_id}")
 def api_get_conversation(conv_id: str):
     conv = get_conversation(conv_id)
+    print("conv----------------", conv)
     if not conv:
         # A new chat that has no messages yet
-        return {"conversation": None, "messages": [], "pending": chat_worker.is_pending(conv_id)}
-    return {"conversation": conv, "messages": get_conversation_messages(conv_id), "pending": chat_worker.is_pending(conv_id)}
+        return {"conversation": None, "messages": [], "pending": chat_worker.is_pending(conv_id),
+                "step": chat_worker.current_step(conv_id)}
+    return {"conversation": conv, "messages": get_conversation_messages(conv_id), "pending": chat_worker.is_pending(conv_id),
+            "step": chat_worker.current_step(conv_id)}
 
 
 @app.post("/conversations/{conv_id}/messages", status_code=202)
 def api_send_message(conv_id: str, body: ChatMessageIn):
+    print("------------------------", body)
     """Saves the message and answers it in the background. Poll GET /conversations/{id} for the reply."""
     if chat_worker.is_pending(conv_id):
         raise HTTPException(409, "The assistant is still answering the previous message in this chat.")

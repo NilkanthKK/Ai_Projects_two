@@ -21,6 +21,7 @@ def new_chat_id() -> str:
 def start_new_chat():
     """New chat = new empty conversation. The backend saves it on the first message."""
     st.session_state.current_chat_id = new_chat_id()
+    print("st.session_state.current_chat_id",st.session_state.current_chat_id)
     if "c" in st.query_params:
         del st.query_params["c"]
 
@@ -146,7 +147,7 @@ def conversation_view():
 
     if view["pending"]:
         with st.chat_message("assistant"):
-            st.markdown(":shimmer[Thinking…]")
+            st.markdown(f":shimmer[{view.get('step') or 'Thinking…'}]")
 
 
 if data["conversation"]:
