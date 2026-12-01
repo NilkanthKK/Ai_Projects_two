@@ -341,6 +341,10 @@ def finish(state: SupportState) -> dict:
     result["graph_path"] = state.get("graph_path", []) + ["finish"]
     result = eng._finish(result, state["reply"], state["session_id"], state["channel"],
                          state["sender_email"], state.get("subject"))
+    
+    print("-result---->>",result)
+    print("\n")
+    print("=============>>>",result["reply"])
     return {
         "result": result,
         "output": result["reply"],
