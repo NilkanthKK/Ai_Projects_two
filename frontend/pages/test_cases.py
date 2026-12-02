@@ -1,10 +1,10 @@
 import pandas as pd
 import streamlit as st
 
-import api_client as api
+from frontend import api_client as api
 
 st.markdown("### Automated Test Suite Runner")
-st.caption("Runs data/test_cases.json on the backend, on a separate fresh test database (test_support.db). "
+st.caption("Runs data/test_cases.json on the backend, on a separate fresh PostgreSQL test database. "
            "Your real tickets are not touched.")
 st.divider()
 

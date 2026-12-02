@@ -6,8 +6,8 @@ Frontend (Streamlit). Talks to the backend API only.
 """
 import streamlit as st
 
-import api_client
-from ui_components import apply_theme
+from frontend import api_client
+from frontend.ui_components import apply_theme
 
 # PAGE CONFIGURATION
 st.set_page_config(
@@ -29,10 +29,10 @@ except api_client.BackendError as e:
 
 # Pages (chat input can only be pinned to the bottom like Claude on its own page, not inside tabs)
 pages = [
-    st.Page("app_pages/chat.py", title="Customer Chat", icon=":material/chat:", default=True),
-    st.Page("app_pages/email_forms.py", title="Email & Form Processor", icon=":material/mail:"),
-    st.Page("app_pages/dashboard.py", title="Support Dashboard", icon=":material/support_agent:"),
-    st.Page("app_pages/test_cases.py", title="Test Cases Runner", icon=":material/science:"),
+    st.Page("frontend/pages/chat.py", title="Customer Chat", icon=":material/chat:", default=True),
+    st.Page("frontend/pages/email_forms.py", title="Email & Form Processor", icon=":material/mail:"),
+    st.Page("frontend/pages/dashboard.py", title="Support Dashboard", icon=":material/support_agent:"),
+    st.Page("frontend/pages/test_cases.py", title="Test Cases Runner", icon=":material/science:"),
 ]
 
 st.navigation(pages, position="top").run()

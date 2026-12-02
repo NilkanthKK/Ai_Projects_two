@@ -2,7 +2,7 @@ import uuid
 import pandas as pd
 import streamlit as st
 
-import api_client as api
+from frontend import api_client as api
 
 st.markdown("### Automated Support Processing")
 st.caption("Emails and contact forms follow exactly the same rules as chat. Replies are sent by (simulated) email.")

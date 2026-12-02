@@ -18,3 +18,5 @@ chroma_db/
 .env
 .env.*
 
+*.db-shm
+*.db-wal

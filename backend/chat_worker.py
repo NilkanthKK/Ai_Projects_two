@@ -7,8 +7,9 @@ The answer is produced in a worker thread and saved to the DB, so the customer c
 import threading
 from concurrent.futures import ThreadPoolExecutor, Future
 
-from database import ensure_conversation, save_message
-from rag_engine import process_message, detect_language, tr
+from backend.database import ensure_conversation, save_message
+from backend.engine.language import detect_language, tr
+from backend.graph.runner import process_message
 
 _executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="chat-worker")
 _jobs: dict[str, Future] = {}  # conversation id -> running job
@@ -17,16 +18,14 @@ _lock = threading.Lock()
 
 # Shown in the chat while the graph streams: label for the step that comes AFTER the node that just finished
 _NEXT_STEP = {
-    "prepare": "Understanding your message…",
     "retrieve_kb": "Reading the help articles…",
-    "llm_decide": "Checking our support rules…",
-    "apply_rules": "Preparing your answer…",
-    "ticket": "Writing the reply…",
-    "build_reply": "Almost done…",
+    "llm_decide": "Preparing your answer…",
+    "ticket": "Almost done…",
+    "quick_reply": "Almost done…",
 }
 _AFTER_AGENT = {
     "kb_answer": "Searching the help articles…",
-    "ticket_status": "Looking up your ticket…",
+    "direct": "Checking our support rules…",
 }
 
 

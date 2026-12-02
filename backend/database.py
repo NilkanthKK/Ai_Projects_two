@@ -1,13 +1,24 @@
-import sqlite3
+"""PostgreSQL storage: conversations, messages, tickets, ticket events, simulated outbox (.env -> POSTGRES_*)."""
 import re
 import json
 import os
+import threading
 from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime, timedelta
 
-DB_NAME = os.getenv("SUPPORT_DB", "support.db")
-TEST_DB_NAME = "test_support.db"
+import psycopg
+from psycopg import sql
+from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
+
+# PostgreSQL connection - everything comes from .env
+PG_HOST = os.getenv("POSTGRES_HOST", "localhost")
+PG_PORT = int(os.getenv("POSTGRES_PORT", "5432"))
+PG_USER = os.getenv("POSTGRES_USER", "postgres")
+PG_PASSWORD = os.getenv("POSTGRES_PASSWORD", "")
+DB_NAME = os.getenv("POSTGRES_DB", "support_db")
+TEST_DB_NAME = os.getenv("POSTGRES_TEST_DB", f"{DB_NAME}_test")
 
 # "Same customer sends the same problem again shortly after" -> merge window
 DUPLICATE_WINDOW_HOURS = 72
@@ -15,46 +26,108 @@ DUPLICATE_WINDOW_HOURS = 72
 # Anonymous web-chat visitors share this address, so they are only merged by session
 ANONYMOUS_CHAT_EMAIL = "user@chat.com"
 
-# Active DB path (per thread/context). Lets the test runner use a separate DB
-# without touching the real support.db.
-_DB_PATH: ContextVar[str] = ContextVar("db_path", default=DB_NAME)
+# Active database (per thread/context). Lets the test runner use a separate database
+# without touching the real one.
+_DB: ContextVar[str] = ContextVar("db_name", default=DB_NAME)
+
+# Called with a database name right before that database is dropped (the LangGraph checkpointer closes its pool)
+_before_db_reset_hooks = []
+
+_pools: dict = {}             # database name -> ConnectionPool
+_pools_lock = threading.Lock()
 
 
-def get_conn():
-    conn = sqlite3.connect(_DB_PATH.get(), check_same_thread=False)
-    conn.row_factory = sqlite3.Row
-    return conn
+def conninfo(dbname: str = None) -> str:
+    """libpq connection string for a database (default: the one in use right now)."""
+    return psycopg.conninfo.make_conninfo(host=PG_HOST, port=PG_PORT, user=PG_USER, password=PG_PASSWORD,
+                                          dbname=dbname or _DB.get())
+
+
+def current_db_name() -> str:
+    """The database the app is using right now (support_db, or the test database inside use_database)."""
+    return _DB.get()
+
+
+def ensure_database(name: str) -> None:
+    """CREATE DATABASE if it does not exist yet (connects to the `postgres` maintenance database)."""
+    with psycopg.connect(conninfo("postgres"), autocommit=True) as c:
+        if not c.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone():
+            c.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(name)))
+
+
+def _drop_database(name: str) -> None:
+    with psycopg.connect(conninfo("postgres"), autocommit=True) as c:
+        c.execute(sql.SQL("DROP DATABASE IF EXISTS {} WITH (FORCE)").format(sql.Identifier(name)))
+
+
+def _pool(name: str) -> ConnectionPool:
+    with _pools_lock:
+        if name not in _pools:
+            ensure_database(name)
+            _pools[name] = ConnectionPool(conninfo(name), min_size=1, max_size=10, open=True,
+                                          kwargs={"autocommit": True, "row_factory": dict_row})
+        return _pools[name]
+
+
+def _close_pool(name: str) -> None:
+    with _pools_lock:
+        pool = _pools.pop(name, None)
+    if pool:
+        pool.close()
+
+
+class _Conn:
+    """Pooled connection with the small API the helpers below use: execute / commit / close.
+    autocommit is on, so every statement is saved immediately (commit() is kept for readability)."""
+
+    def __init__(self, pool: ConnectionPool):
+        self._pool = pool
+        self._c = pool.getconn()
+
+    def execute(self, query, params=None):
+        return self._c.execute(query, params)
+
+    def cursor(self):
+        return self
+
+    def commit(self):
+        pass
+
+    def close(self):
+        if self._c is not None:
+            self._pool.putconn(self._c)
+            self._c = None
+
+
+def get_conn() -> _Conn:
+    return _Conn(_pool(_DB.get()))
 
 
 @contextmanager
-def use_database(path: str, fresh: bool = False):
-    """Temporarily point every DB helper to another sqlite file (used by the test runner)."""
-    if fresh and os.path.exists(path):
-        os.remove(path)
-    token = _DB_PATH.set(path)
+def use_database(name: str, fresh: bool = False):
+    """Temporarily point every DB helper to another database (used by the test runner)."""
+    if fresh:
+        for hook in _before_db_reset_hooks:
+            hook(name)
+        _close_pool(name)
+        _drop_database(name)
+    token = _DB.set(name)
     try:
         init_db()
-        yield path
+        yield name
     finally:
-        _DB_PATH.reset(token)
+        _DB.reset(token)
 
 
 def _now() -> str:
     return datetime.now().isoformat(timespec="seconds")
 
 
-def _add_column_if_missing(conn, table: str, column: str, col_type: str):
-    cols = [r["name"] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()]
-    if column not in cols:
-        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {col_type}")
-
-
 def init_db():
     conn = get_conn()
-    cur = conn.cursor()
 
     # Conversations (one row per chat / email thread / form sender) - like Claude's chat list
-    cur.execute("""
+    conn.execute("""
     CREATE TABLE IF NOT EXISTS conversations (
         id TEXT PRIMARY KEY,
         title TEXT,
@@ -62,30 +135,31 @@ def init_db():
         customer_email TEXT,
         source TEXT DEFAULT 'user',
         created_at TEXT,
-        updated_at TEXT
+        updated_at TEXT,
+        deleted INTEGER DEFAULT 0
     )
     """)
-    _add_column_if_missing(conn, "conversations", "deleted", "INTEGER DEFAULT 0")
 
     # Chat & Channel Messages Table
-    cur.execute("""
+    conn.execute("""
     CREATE TABLE IF NOT EXISTS messages (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id SERIAL PRIMARY KEY,
         session_id TEXT,
         channel TEXT,
         sender_email TEXT,
         role TEXT,
         content TEXT,
-        created_at TEXT
+        created_at TEXT,
+        meta TEXT,
+        ticket_id INTEGER
     )
     """)
-    _add_column_if_missing(conn, "messages", "meta", "TEXT")
-    _add_column_if_missing(conn, "messages", "ticket_id", "INTEGER")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_messages_session ON messages (session_id)")
 
     # Tickets Table
-    cur.execute("""
+    conn.execute("""
     CREATE TABLE IF NOT EXISTS tickets (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id SERIAL PRIMARY KEY,
         customer_email TEXT,
         channel TEXT,
         category TEXT,
@@ -97,17 +171,17 @@ def init_db():
         reason TEXT,
         suggested_reply TEXT,
         thread_id TEXT,
-        created_at TEXT
+        created_at TEXT,
+        sentiment TEXT,
+        updated_at TEXT,
+        session_id TEXT
     )
     """)
-    _add_column_if_missing(conn, "tickets", "sentiment", "TEXT")
-    _add_column_if_missing(conn, "tickets", "updated_at", "TEXT")
-    _add_column_if_missing(conn, "tickets", "session_id", "TEXT")
 
     # Audit trail: why/when something happened to a ticket
-    cur.execute("""
+    conn.execute("""
     CREATE TABLE IF NOT EXISTS ticket_events (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id SERIAL PRIMARY KEY,
         ticket_id INTEGER,
         event TEXT,
         detail TEXT,
@@ -116,9 +190,9 @@ def init_db():
     """)
 
     # Simulated outgoing emails / team notifications
-    cur.execute("""
+    conn.execute("""
     CREATE TABLE IF NOT EXISTS outbox (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        id SERIAL PRIMARY KEY,
         ticket_id INTEGER,
         kind TEXT,
         recipient TEXT,
@@ -127,27 +201,6 @@ def init_db():
         created_at TEXT
     )
     """)
-
-    # Backfill conversations for chat sessions created before the conversations table existed
-    orphan_sessions = conn.execute("""
-        SELECT m.session_id, m.channel, MIN(m.created_at) AS created_at, MAX(m.created_at) AS updated_at
-        FROM messages m LEFT JOIN conversations c ON c.id = m.session_id
-        WHERE c.id IS NULL AND m.session_id IS NOT NULL
-        GROUP BY m.session_id, m.channel
-    """).fetchall()
-    for row in orphan_sessions:
-        first = conn.execute(
-            "SELECT content, sender_email FROM messages WHERE session_id = ? AND role = 'user' ORDER BY id ASC LIMIT 1",
-            (row["session_id"],)
-        ).fetchone()
-        title = make_title(first["content"]) if first else "Conversation"
-        conn.execute(
-            "INSERT OR IGNORE INTO conversations (id, title, channel, customer_email, source, created_at, updated_at) VALUES (?, ?, ?, ?, 'user', ?, ?)",
-            (row["session_id"], title, row["channel"], first["sender_email"] if first else None, row["created_at"], row["updated_at"])
-        )
-    conn.execute("UPDATE tickets SET updated_at = created_at WHERE updated_at IS NULL")
-
-    conn.commit()
     conn.close()
 
 
@@ -164,26 +217,22 @@ def make_title(text: str, max_len: int = 48) -> str:
 def ensure_conversation(conv_id: str, channel: str, customer_email: str = None, source: str = "user", title_hint: str = ""):
     """Create the conversation row on the first message; otherwise just bump updated_at."""
     conn = get_conn()
-    row = conn.execute("SELECT id FROM conversations WHERE id = ?", (conv_id,)).fetchone()
     now = _now()
-    if row:
-        conn.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (now, conv_id))
-    else:
-        print("Creating conversation", conv_id, title_hint)
-        conn.execute(
-            "INSERT INTO conversations (id, title, channel, customer_email, source, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (conv_id, make_title(title_hint), channel, customer_email, source, now, now)
-        )
-    conn.commit()
+    conn.execute(
+        """INSERT INTO conversations (id, title, channel, customer_email, source, created_at, updated_at)
+           VALUES (%s, %s, %s, %s, %s, %s, %s)
+           ON CONFLICT (id) DO UPDATE SET updated_at = EXCLUDED.updated_at""",
+        (conv_id, make_title(title_hint), channel, customer_email, source, now, now)
+    )
     conn.close()
 
 
 def list_conversations(channel: str = "chat", source: str = "user", search: str = ""):
     conn = get_conn()
-    query = "SELECT * FROM conversations WHERE channel = ? AND source = ? AND COALESCE(deleted, 0) = 0"
+    query = "SELECT * FROM conversations WHERE channel = %s AND source = %s AND COALESCE(deleted, 0) = 0"
     params = [channel, source]
     if search:
-        query += " AND (LOWER(title) LIKE ? OR id IN (SELECT session_id FROM messages WHERE LOWER(content) LIKE ?))"
+        query += " AND (LOWER(title) LIKE %s OR id IN (SELECT session_id FROM messages WHERE LOWER(content) LIKE %s))"
         like = f"%{search.strip().lower()}%"
         params += [like, like]
     query += " ORDER BY updated_at DESC"
@@ -194,30 +243,28 @@ def list_conversations(channel: str = "chat", source: str = "user", search: str 
 
 def get_conversation(conv_id: str):
     conn = get_conn()
-    row = conn.execute("SELECT * FROM conversations WHERE id = ? AND COALESCE(deleted, 0) = 0", (conv_id,)).fetchone()
+    row = conn.execute("SELECT * FROM conversations WHERE id = %s AND COALESCE(deleted, 0) = 0", (conv_id,)).fetchone()
     conn.close()
     return dict(row) if row else None
 
 
 def rename_conversation(conv_id: str, title: str):
     conn = get_conn()
-    conn.execute("UPDATE conversations SET title = ? WHERE id = ?", (make_title(title, 80), conv_id))
-    conn.commit()
+    conn.execute("UPDATE conversations SET title = %s WHERE id = %s", (make_title(title, 80), conv_id))
     conn.close()
 
 
 def delete_conversation(conv_id: str):
     """Hides the chat from the customer's list. Messages & tickets stay (the support team still needs them)."""
     conn = get_conn()
-    conn.execute("UPDATE conversations SET deleted = 1 WHERE id = ?", (conv_id,))
-    conn.commit()
+    conn.execute("UPDATE conversations SET deleted = 1 WHERE id = %s", (conv_id,))
     conn.close()
 
 
 def get_conversation_messages(conv_id: str):
     conn = get_conn()
     rows = conn.execute(
-        "SELECT id, role, content, meta, ticket_id, created_at FROM messages WHERE session_id = ? ORDER BY id ASC",
+        "SELECT id, role, content, meta, ticket_id, created_at FROM messages WHERE session_id = %s ORDER BY id ASC",
         (conv_id,)
     ).fetchall()
     conn.close()
@@ -233,28 +280,26 @@ def get_conversation_messages(conv_id: str):
 
 def save_message(session_id, channel, sender_email, role, content, meta: dict = None, ticket_id: int = None):
     conn = get_conn()
-    cur = conn.execute(
-        "INSERT INTO messages (session_id, channel, sender_email, role, content, created_at, meta, ticket_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    msg_id = conn.execute(
+        """INSERT INTO messages (session_id, channel, sender_email, role, content, created_at, meta, ticket_id)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
         (session_id, channel, sender_email, role, content, _now(), json.dumps(meta) if meta else None, ticket_id)
-    )
-    msg_id = cur.lastrowid
-    conn.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (_now(), session_id))
-    conn.commit()
+    ).fetchone()["id"]
+    conn.execute("UPDATE conversations SET updated_at = %s WHERE id = %s", (_now(), session_id))
     conn.close()
     return msg_id
 
 
 def link_message_to_ticket(message_id: int, ticket_id: int):
     conn = get_conn()
-    conn.execute("UPDATE messages SET ticket_id = ? WHERE id = ?", (ticket_id, message_id))
-    conn.commit()
+    conn.execute("UPDATE messages SET ticket_id = %s WHERE id = %s", (ticket_id, message_id))
     conn.close()
 
 
 def get_chat_history(session_id, limit=6):
     conn = get_conn()
     rows = conn.execute(
-        "SELECT role, content FROM messages WHERE session_id = ? ORDER BY id DESC LIMIT ?",
+        "SELECT role, content, created_at FROM messages WHERE session_id = %s ORDER BY id DESC LIMIT %s",
         (session_id, limit)
     ).fetchall()
     conn.close()
@@ -311,7 +356,7 @@ def get_thread_ticket(thread_id: str):
         return None
     conn = get_conn()
     row = conn.execute(
-        "SELECT * FROM tickets WHERE thread_id = ? AND status != 'Closed' ORDER BY id DESC LIMIT 1",
+        "SELECT * FROM tickets WHERE thread_id = %s AND status != 'Closed' ORDER BY id DESC LIMIT 1",
         (thread_id,)
     ).fetchone()
     conn.close()
@@ -326,8 +371,8 @@ def find_duplicate_ticket(customer_email: str, category: str, new_summary: str):
     since = (datetime.now() - timedelta(hours=DUPLICATE_WINDOW_HOURS)).isoformat(timespec="seconds")
     conn = get_conn()
     rows = conn.execute(
-        """SELECT * FROM tickets WHERE LOWER(customer_email) = ? AND category = ? AND status != 'Closed'
-           AND COALESCE(updated_at, created_at) >= ? ORDER BY id DESC""",
+        """SELECT * FROM tickets WHERE LOWER(customer_email) = %s AND category = %s AND status != 'Closed'
+           AND COALESCE(updated_at, created_at) >= %s ORDER BY id DESC""",
         (clean_email, category, since)
     ).fetchall()
     conn.close()
@@ -348,10 +393,10 @@ def find_existing_ticket(customer_email=None, thread_id=None, category=None, new
 def create_ticket(data: dict) -> int:
     now = _now()
     conn = get_conn()
-    cur = conn.execute("""
+    ticket_id = conn.execute("""
         INSERT INTO tickets (customer_email, channel, category, priority, team, action, status, summary, reason,
                              suggested_reply, thread_id, created_at, sentiment, updated_at, session_id)
-        VALUES (?, ?, ?, ?, ?, ?, 'Open', ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (%s, %s, %s, %s, %s, %s, 'Open', %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id
     """, (
         (data.get("customer_email") or "web_user").strip().lower(),
         data.get("channel", "chat"),
@@ -367,9 +412,7 @@ def create_ticket(data: dict) -> int:
         data.get("sentiment"),
         now,
         data.get("session_id"),
-    ))
-    ticket_id = cur.lastrowid
-    conn.commit()
+    )).fetchone()["id"]
     conn.close()
     add_ticket_event(ticket_id, "created", data.get("reason") or "Ticket created")
     return ticket_id
@@ -387,10 +430,9 @@ def merge_into_ticket(ticket: dict, summary: str, reason: str, priority: str = N
         updated_summary = f"{updated_summary} | Update: {summary}"
     conn = get_conn()
     conn.execute(
-        "UPDATE tickets SET summary = ?, priority = ?, status = ?, updated_at = ? WHERE id = ?",
+        "UPDATE tickets SET summary = %s, priority = %s, status = %s, updated_at = %s WHERE id = %s",
         (updated_summary, new_priority, new_status, _now(), ticket["id"])
     )
-    conn.commit()
     conn.close()
     add_ticket_event(ticket["id"], "merged", reason)
 
@@ -407,16 +449,15 @@ def create_or_update_ticket(data: dict):
 def add_ticket_event(ticket_id: int, event: str, detail: str = ""):
     conn = get_conn()
     conn.execute(
-        "INSERT INTO ticket_events (ticket_id, event, detail, created_at) VALUES (?, ?, ?, ?)",
+        "INSERT INTO ticket_events (ticket_id, event, detail, created_at) VALUES (%s, %s, %s, %s)",
         (ticket_id, event, detail, _now())
     )
-    conn.commit()
     conn.close()
 
 
 def get_ticket_events(ticket_id: int):
     conn = get_conn()
-    rows = conn.execute("SELECT * FROM ticket_events WHERE ticket_id = ? ORDER BY id ASC", (ticket_id,)).fetchall()
+    rows = conn.execute("SELECT * FROM ticket_events WHERE ticket_id = %s ORDER BY id ASC", (ticket_id,)).fetchall()
     conn.close()
     return [dict(r) for r in rows]
 
@@ -425,11 +466,11 @@ def get_latest_ticket(customer_email: str = None, session_id: str = None):
     conn = get_conn()
     row = None
     if session_id:
-        row = conn.execute("SELECT * FROM tickets WHERE thread_id = ? ORDER BY id DESC LIMIT 1", (session_id,)).fetchone()
+        row = conn.execute("SELECT * FROM tickets WHERE thread_id = %s ORDER BY id DESC LIMIT 1", (session_id,)).fetchone()
     if not row and customer_email:
         clean_email = customer_email.strip().lower()
         if clean_email != ANONYMOUS_CHAT_EMAIL:
-            row = conn.execute("SELECT * FROM tickets WHERE LOWER(customer_email) = ? ORDER BY id DESC LIMIT 1", (clean_email,)).fetchone()
+            row = conn.execute("SELECT * FROM tickets WHERE LOWER(customer_email) = %s ORDER BY id DESC LIMIT 1", (clean_email,)).fetchone()
     conn.close()
     return dict(row) if row else None
 
@@ -439,20 +480,20 @@ def get_ticket_messages(customer_email: str = None, thread_id: str = None, ticke
     try:
         if ticket_id:
             rows = conn.execute(
-                "SELECT role, content, created_at, meta FROM messages WHERE ticket_id = ? ORDER BY id ASC", (ticket_id,)
+                "SELECT role, content, created_at, meta FROM messages WHERE ticket_id = %s ORDER BY id ASC", (ticket_id,)
             ).fetchall()
             if rows:
                 return [dict(r) for r in rows]
         if thread_id:
             rows = conn.execute(
-                "SELECT role, content, created_at, meta FROM messages WHERE session_id = ? ORDER BY id ASC", (thread_id,)
+                "SELECT role, content, created_at, meta FROM messages WHERE session_id = %s ORDER BY id ASC", (thread_id,)
             ).fetchall()
             if rows:
                 return [dict(r) for r in rows]
         if customer_email:
             clean_email = customer_email.strip().lower()
             rows = conn.execute(
-                "SELECT role, content, created_at, meta FROM messages WHERE LOWER(sender_email) = ? ORDER BY id ASC", (clean_email,)
+                "SELECT role, content, created_at, meta FROM messages WHERE LOWER(sender_email) = %s ORDER BY id ASC", (clean_email,)
             ).fetchall()
             return [dict(r) for r in rows]
         return []
@@ -462,7 +503,7 @@ def get_ticket_messages(customer_email: str = None, thread_id: str = None, ticke
 
 def get_ticket_status(ticket_id: int):
     conn = get_conn()
-    row = conn.execute("SELECT * FROM tickets WHERE id = ?", (ticket_id,)).fetchone()
+    row = conn.execute("SELECT * FROM tickets WHERE id = %s", (ticket_id,)).fetchone()
     conn.close()
     return dict(row) if row else None
 
@@ -478,8 +519,7 @@ def update_ticket_status(ticket_id: int, status: str):
     if status not in ("Open", "Pending", "Closed"):
         raise ValueError(f"Invalid status: {status}")
     conn = get_conn()
-    conn.execute("UPDATE tickets SET status = ?, updated_at = ? WHERE id = ?", (status, _now(), ticket_id))
-    conn.commit()
+    conn.execute("UPDATE tickets SET status = %s, updated_at = %s WHERE id = %s", (status, _now(), ticket_id))
     conn.close()
     add_ticket_event(ticket_id, "status_changed", f"Status set to {status} by support agent")
 
@@ -490,19 +530,18 @@ def queue_outbox(ticket_id, kind: str, recipient: str, subject: str, body: str):
     """kind: customer_email | team_notification | manager_alert | chat_reply"""
     conn = get_conn()
     conn.execute(
-        "INSERT INTO outbox (ticket_id, kind, recipient, subject, body, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO outbox (ticket_id, kind, recipient, subject, body, created_at) VALUES (%s, %s, %s, %s, %s, %s)",
         (ticket_id, kind, recipient, subject, body, _now())
     )
-    conn.commit()
     conn.close()
 
 
 def get_outbox(ticket_id: int = None, limit: int = 200):
     conn = get_conn()
     if ticket_id:
-        rows = conn.execute("SELECT * FROM outbox WHERE ticket_id = ? ORDER BY id DESC", (ticket_id,)).fetchall()
+        rows = conn.execute("SELECT * FROM outbox WHERE ticket_id = %s ORDER BY id DESC", (ticket_id,)).fetchall()
     else:
-        rows = conn.execute("SELECT * FROM outbox ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        rows = conn.execute("SELECT * FROM outbox ORDER BY id DESC LIMIT %s", (limit,)).fetchall()
     conn.close()
     return [dict(r) for r in rows]
 
@@ -514,10 +553,9 @@ def send_agent_reply(ticket_id: int, reply: str):
         raise ValueError(f"Ticket #{ticket_id} not found")
     conn = get_conn()
     conn.execute(
-        "UPDATE tickets SET suggested_reply = ?, status = 'Pending', updated_at = ? WHERE id = ?",
+        "UPDATE tickets SET suggested_reply = %s, status = 'Pending', updated_at = %s WHERE id = %s",
         (reply, _now(), ticket_id)
     )
-    conn.commit()
     conn.close()
 
     if ticket["channel"] == "chat" and ticket.get("session_id"):
@@ -539,7 +577,7 @@ def get_stats():
     """Counts used by the dashboard, incl. questions solved WITHOUT a ticket."""
     conn = get_conn()
     rows = conn.execute("SELECT meta FROM messages WHERE role = 'assistant' AND meta IS NOT NULL").fetchall()
-    total_user_msgs = conn.execute("SELECT COUNT(*) FROM messages WHERE role = 'user'").fetchone()[0]
+    total_user_msgs = conn.execute("SELECT COUNT(*) AS n FROM messages WHERE role = 'user'").fetchone()["n"]
     conn.close()
     stats = {"customer_messages": total_user_msgs, "solved_by_ai": 0, "tickets_or_updates": 0, "ignored": 0, "status_checks": 0}
     for r in rows:

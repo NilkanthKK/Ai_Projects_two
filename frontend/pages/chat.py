@@ -1,8 +1,8 @@
 import uuid
 import streamlit as st
 
-import api_client as api
-from ui_components import render_chat_message
+from frontend import api_client as api
+from frontend.ui_components import render_chat_message
 
 SUGGESTIONS = [
     "How do I reset my password?",

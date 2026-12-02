@@ -22,9 +22,11 @@ uv run streamlit run app.py
 - `GROQ_FALLBACK_MODELS` (optional, comma-separated, default `openai/gpt-oss-20b`): used automatically when the main
   model is rate-limited (e.g. Groq daily token limit) or unavailable, so chat never stops with "assistant is busy"
 - `API_URL` (frontend, optional, default `http://127.0.0.1:8000`)
-- `SUPPORT_DB` (backend, optional, default `support.db`)
+- PostgreSQL (backend): `POSTGRES_HOST` (default `localhost`), `POSTGRES_PORT` (5432), `POSTGRES_USER` (postgres),
+  `POSTGRES_PASSWORD`, `POSTGRES_DB` (default `support_db`), `POSTGRES_TEST_DB` (default `support_db_test`).
+  The databases and tables are created automatically on start-up.
 
-Run the test cases from the terminal (uses a separate `test_support.db`, so real data is never touched):
+Run the test cases from the terminal (uses a separate `support_db_test` database, so real data is never touched):
 
 ```bash
 uv run python test_runner.py           # all cases

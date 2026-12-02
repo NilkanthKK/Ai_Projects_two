@@ -1,8 +1,8 @@
 import pandas as pd
 import streamlit as st
 
-import api_client as api
-from ui_components import render_team_message, metric_cards
+from frontend import api_client as api
+from frontend.ui_components import render_team_message, metric_cards
 
 tickets = api.list_tickets()
 stats = api.get_stats()

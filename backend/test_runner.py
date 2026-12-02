@@ -1,10 +1,10 @@
 """
 Runs data/test_cases.json against the assistant.
 
-    uv run python test_runner.py            # all cases
-    uv run python test_runner.py C01 E02    # selected cases
+    uv run python -m backend.test_runner            # all cases
+    uv run python -m backend.test_runner C01 E02    # selected cases
 
-Runs on a fresh test_support.db so the real support.db is never touched.
+Runs on a fresh test database (POSTGRES_TEST_DB) so the real support_db is never touched.
 """
 import os
 import sys
@@ -12,9 +12,9 @@ import json
 import time
 import uuid
 
-from database import use_database, get_all_tickets, TEST_DB_NAME
-from rag_engine import process_message
-from channels import parse_eml_file, process_form, load_forms
+from backend.database import use_database, get_all_tickets, TEST_DB_NAME
+from backend.graph.runner import process_message
+from backend.channels import parse_eml_file, process_form, load_forms
 
 TEST_CASES_FILE = "./data/test_cases.json"
 
@@ -60,12 +60,12 @@ def run_case(case: dict, run_id: str, forms_by_id: dict):
     raise ValueError(f"Unknown channel {channel}")
 
 
-def run_tests(cases, delay_sec: float = 0.0, progress_cb=None, db_path: str = TEST_DB_NAME):
+def run_tests(cases, delay_sec: float = 0.0, progress_cb=None, db_name: str = TEST_DB_NAME):
     """Returns (rows, tickets_in_test_db). progress_cb(index, total, case_id) is optional."""
     forms_by_id = {f["id"]: f for f in load_forms()}
     run_id = uuid.uuid4().hex[:6]
     rows = []
-    with use_database(db_path, fresh=True):
+    with use_database(db_name, fresh=True):
         for idx, case in enumerate(cases):
             cid = case.get("id")
             exp = case.get("expected", {})

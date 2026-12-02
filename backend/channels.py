@@ -3,7 +3,7 @@ import json
 import email
 from email import policy
 import email.utils
-from rag_engine import process_message
+from backend.graph.runner import process_message
 
 EMAILS_DIR = "./data/sample_emails"
 FORMS_FILE = "./data/sample_forms.json"

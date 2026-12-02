@@ -13,7 +13,7 @@ import re
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
-from database import (
+from backend.database import (
     init_db,
     get_conversation,
     get_conversation_messages,
@@ -34,15 +34,17 @@ from database import (
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
+    from backend.graph.checkpointer import init_checkpointer
+    init_checkpointer()  # LangGraph checkpoint tables in the same PostgreSQL database
     yield
 
 
 app = FastAPI(title="Acme Cloud AI Support API", version="1.0.0", lifespan=lifespan)
 
 # Heavy modules (embeddings, vector DB, LLM) load once, after the DB is ready
-import chat_worker  # noqa: E402
-from channels import process_all_emails, process_all_forms, process_email, process_form  # noqa: E402
-from test_runner import load_cases, run_tests  # noqa: E402
+from backend import chat_worker  # noqa: E402
+from backend.channels import process_all_emails, process_all_forms, process_email, process_form  # noqa: E402
+from backend.test_runner import load_cases, run_tests  # noqa: E402
 
 
 # ------------------------------------------------------------------ schemas
@@ -125,7 +127,7 @@ def health():
 @app.get("/graph")
 def api_graph():
     """The LangGraph workflow every message goes through (Mermaid diagram)."""
-    from support_graph import graph_mermaid
+    from backend.graph.builder import graph_mermaid
     return {"mermaid": graph_mermaid()}
 
 
@@ -170,7 +172,11 @@ def api_rename_conversation(conv_id: str, body: RenameIn):
 def api_delete_conversation(conv_id: str):
     if chat_worker.is_pending(conv_id):
         raise HTTPException(409, "Wait until the assistant finishes answering before deleting this chat.")
+    conv = get_conversation(conv_id) or {}
     delete_conversation(conv_id)
+    from backend.graph.checkpointer import delete_thread_state
+    # also drop the LangGraph checkpoint of this chat (same thread_id as when it was written)
+    delete_thread_state(conv.get("channel") or "chat", conv.get("customer_email"), conv_id)
     return {"deleted": conv_id}
 
 
@@ -258,7 +264,7 @@ def api_test_cases():
 
 @app.post("/tests/run")
 def api_run_tests(body: TestRunIn):
-    """Runs on a fresh test_support.db (real data untouched). Can take several minutes."""
+    """Runs on a fresh test database (real data untouched). Can take several minutes."""
     cases = load_cases()
     if body.ids:
         wanted = set(body.ids)
