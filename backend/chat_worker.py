@@ -19,18 +19,18 @@ _lock = threading.Lock()
 # Shown in the chat while the graph streams: label for the step that comes AFTER the node that just finished
 _NEXT_STEP = {
     "retrieve_kb": "Reading the help articles…",
-    "llm_decide": "Preparing your answer…",
+    "agent": "Preparing your answer…",
     "ticket": "Almost done…",
     "quick_reply": "Almost done…",
 }
-_AFTER_AGENT = {
+_AFTER_ROUTER = {
     "kb_answer": "Searching the help articles…",
     "direct": "Checking our support rules…",
 }
 
 
 def _set_step(conv_id: str, node: str, update: dict):
-    label = _AFTER_AGENT.get(update.get("route"), "Writing the reply…") if node == "agent" else _NEXT_STEP.get(node)
+    label = _AFTER_ROUTER.get(update.get("route"), "Writing the reply…") if node == "router" else _NEXT_STEP.get(node)
     if label:
         with _lock:
             _steps[conv_id] = label

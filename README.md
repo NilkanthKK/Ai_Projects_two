@@ -83,8 +83,8 @@ graph TD;
     guard -.-> status_check
     status_check -. ticket status .-> finish
     status_check -.-> retrieve_kb
-    retrieve_kb --> llm_decide
-    llm_decide --> apply_rules
+    retrieve_kb --> agent
+    agent --> apply_rules
     apply_rules --> ticket
     ticket -. merged into existing .-> finish
     ticket -.-> build_reply
@@ -98,7 +98,7 @@ graph TD;
 | `guard` | ignore auto-replies, refuse prompt injection (no LLM) |
 | `status_check` | answer "status of ticket #1" from the DB (no LLM, no ticket) |
 | `retrieve_kb` | LangChain Chroma retriever over `data/kb` |
-| `llm_decide` | one Groq call with structured output (category, priority, sentiment, ticket, replies) |
+| `agent` | one Groq call with structured output (category, priority, sentiment, ticket, replies) |
 | `apply_rules` | deterministic TASK.md rules on top of the LLM, auto chat title, verified sources |
 | `ticket` | merge (thread reply / duplicate) or create; notify team / manager |
 | `build_reply` | customer reply per action (escalations and complaints never get an answer) |

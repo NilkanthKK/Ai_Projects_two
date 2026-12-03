@@ -1,8 +1,8 @@
 """LangGraph workflow that every chat / email / form message goes through.
 
-    START -> agent --quick------> quick_reply -----------------------------------> finish -> END
-                   |--kb_answer--> retrieve_kb -> llm_decide --needs ticket--> ticket -> finish
-                   '--direct-------------------> llm_decide --no ticket------------------> finish
+    START -> router --quick------> quick_reply ------------------------------> finish -> END
+                    |--kb_answer--> retrieve_kb -> agent --needs ticket--> ticket -> finish
+                    '--direct-------------------> agent --no ticket------------------> finish
 
 state.py         graph state (input / output / internal keys)
 nodes/           one file per node

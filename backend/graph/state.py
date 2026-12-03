@@ -21,7 +21,7 @@ class SupportInput(TypedDict, total=False):
 class SupportOutput(TypedDict, total=False):
     """What the graph returns (this is what LangSmith shows as the run's Output)."""
     output: str                     # the reply sent to the customer
-    route: str                      # what the agent decided
+    route: str                      # what the router decided
     model: Optional[str]            # which LLM answered (None = no LLM needed)
     ticket_id: Optional[int]
     category: Optional[str]
@@ -33,8 +33,8 @@ class SupportOutput(TypedDict, total=False):
 
 
 def _path_reducer(old: list, new: list) -> list:
-    """Append node names; a new turn (starts with "agent:") resets the list - the checkpointer keeps old state."""
-    if new and str(new[0]).startswith("agent:"):
+    """Append node names; a new turn (starts with "router:") resets the list - the checkpointer keeps old state."""
+    if new and str(new[0]).startswith("router:"):
         return list(new)
     return (old or []) + (new or [])
 
@@ -47,6 +47,7 @@ class SupportState(SupportInput, SupportOutput, total=False):
     quick_kind: Optional[str]       # ignore | refuse | ticket_status | small_talk (route == "quick")
     route_reason: str
     history_str: str
+    history: list                   # earlier messages [{"role", "content"}] -> separate user / AI messages
     prev_user_text: str
     context: str
     retrieved_sources: list

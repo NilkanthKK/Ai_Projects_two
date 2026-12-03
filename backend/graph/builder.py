@@ -1,21 +1,21 @@
 """Builds the StateGraph (nodes + edges)."""
 from langgraph.graph import END, START, StateGraph
 
-from backend.graph.nodes import agent, finish, llm_decide, quick_reply, retrieve_kb, ticket
-from backend.graph.routing import AGENT_ROUTES, route_after_llm, route_from_agent
+from backend.graph.nodes import agent, finish, quick_reply, retrieve_kb, router, ticket
+from backend.graph.routing import ROUTER_ROUTES, route_after_agent, route_from_router
 from backend.graph.state import SupportInput, SupportOutput, SupportState
 
 
 def build_builder() -> StateGraph:
     g = StateGraph(SupportState, input_schema=SupportInput, output_schema=SupportOutput)
-    for name, fn in [("agent", agent), ("quick_reply", quick_reply), ("retrieve_kb", retrieve_kb),
-                     ("llm_decide", llm_decide), ("ticket", ticket), ("finish", finish)]:
+    for name, fn in [("router", router), ("quick_reply", quick_reply), ("retrieve_kb", retrieve_kb),
+                     ("agent", agent), ("ticket", ticket), ("finish", finish)]:
         g.add_node(name, fn)
-    g.add_edge(START, "agent")
-    g.add_conditional_edges("agent", route_from_agent, list(AGENT_ROUTES.values()))
+    g.add_edge(START, "router")
+    g.add_conditional_edges("router", route_from_router, list(ROUTER_ROUTES.values()))
     g.add_edge("quick_reply", "finish")
-    g.add_edge("retrieve_kb", "llm_decide")
-    g.add_conditional_edges("llm_decide", route_after_llm, ["ticket", "finish"])
+    g.add_edge("retrieve_kb", "agent")
+    g.add_conditional_edges("agent", route_after_agent, ["ticket", "finish"])
     g.add_edge("ticket", "finish")
     g.add_edge("finish", END)
     return g
