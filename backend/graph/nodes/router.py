@@ -1,5 +1,6 @@
 """router node: saves the message, loads the history and decides the route (quick / kb_answer / direct)."""
 from backend.database import ensure_conversation, get_chat_history, save_message
+from backend.engine.jev import ROUTER_ENGINE, route_with_jev
 from backend.engine.language import detect_language
 from backend.engine.llm import ROUTER_MODEL, route_with_llm
 from backend.engine.rules import detect_status_query, direct_ticket_reason, is_prompt_injection, small_talk_kind
@@ -33,9 +34,14 @@ def router(state: SupportState) -> dict:
     elif reason := direct_ticket_reason(text):
         route, why = "direct", f"Rule: {reason}"
     else:
-        llm_route, llm_why = route_with_llm(text, history_str)
-        route = llm_route or "kb_answer"
-        why = f"Router LLM ({ROUTER_MODEL}): {llm_why}" if llm_route else f"Default kb_answer. {llm_why}"
+        route, why = None, ""
+        if ROUTER_ENGINE == "jev":
+            route, why = route_with_jev(text, history_str)              # 1) Jev decides (numbers, no text)
+        if route is None:                                             # 2) Jev off / failed -> Groq router
+            llm_route, llm_why = route_with_llm(text, history_str)
+            route = llm_route or "kb_answer"                            # 3) that failed too -> kb_answer
+            llm_part = f"Router LLM ({ROUTER_MODEL}): {llm_why}" if llm_route else f"Default kb_answer. {llm_why}"
+            why = f"{why} -> {llm_part}" if why else llm_part
 
     return {
         "user_text": text,

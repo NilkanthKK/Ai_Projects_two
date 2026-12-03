@@ -73,11 +73,14 @@ def _invoke_one(client, messages, attempts: int = 3):
         except Exception as e:
             last_err = e
             err_str = str(e).lower()
-            if "api_key" in err_str or "401" in err_str or "authentication" in err_str:
+            is_rate_limit = "429" in err_str or "rate_limit" in err_str or "rate limit" in err_str
+            # \b401\b: a rate-limit message like "Used 7401 tokens" must not count as an auth error
+            if not is_rate_limit and ("api_key" in err_str or re.search(r"\b401\b", err_str)
+                                      or "authentication" in err_str):
                 raise
             if "404" in err_str or "model_not_found" in err_str or "decommissioned" in err_str:
                 raise _SkipModel(f"model not available: {e}") from e  # retrying won't help
-            if "429" in err_str or "rate_limit" in err_str or "rate limit" in err_str:
+            if is_rate_limit:
                 # Groq says e.g. "try again in 1m20.5s" or "try again in 850ms"
                 m = re.search(r"try again in (?:(\d+)m(?!s))?([\d\.]+)(ms|s)", err_str)
                 wait = (int(m.group(1) or 0) * 60 + float(m.group(2)) / (1000 if m.group(3) == "ms" else 1)) if m else 5.0

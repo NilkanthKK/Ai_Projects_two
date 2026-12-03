@@ -201,6 +201,17 @@ def apply_business_rules(d: AssistantDecision, user_text: str, channel: str, pre
         d.category, d.create_ticket = "Sales", True
         d.priority = d.priority or "Low"
 
+    # Enterprise pricing / demo request: answer from the KB AND inform Sales (ticket, Medium, auto_reply)
+    elif re.search(r"\benterprise\b|\bdemo\b", lower) and d.category in (None, "Sales", "Other") \
+            and d.intent not in ("injection", "spam", "out_of_office"):
+        d.category, d.create_ticket = "Sales", True
+        if d.priority != "High":
+            d.priority = "Medium"
+
+    # Invoice questions answered from the KB ("I don't see the Invoices tab") are Billing, not Technical / Account
+    if not d.create_ticket and re.search(r"\binvoices?\b", lower) and d.category in ("Technical", "Account"):
+        d.category = "Billing"
+
     # Spam / out-of-office / off-topic / injection -> never a ticket
     if d.category == "Spam/Other" or d.intent in ("spam", "out_of_office", "injection", "off_topic"):
         d.category = "Spam/Other"

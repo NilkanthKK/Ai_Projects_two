@@ -21,6 +21,10 @@ uv run streamlit run app.py
 - `GROQ_API_KEY` (required), `GROQ_MODEL_NAME` (optional, default `openai/gpt-oss-120b`)
 - `GROQ_FALLBACK_MODELS` (optional, comma-separated, default `openai/gpt-oss-20b`): used automatically when the main
   model is rate-limited (e.g. Groq daily token limit) or unavailable, so chat never stops with "assistant is busy"
+- `GOOGLE_API_KEY` (optional): turns on **Jev** for the router (see below). Without it the Groq router is used.
+- `ROUTER_ENGINE` (optional, default `jev`): `jev` = Jev decides the route, Groq router only as backup;
+  `llm` = Groq router only (behaviour before Jev). `JEV_MODEL` (default `models/gemini-decision-1`),
+  `JEV_THRESHOLD` (default `0.5`), `JEV_TIMEOUT_MS` (default `8000`).
 - `API_URL` (frontend, optional, default `http://127.0.0.1:8000`)
 - PostgreSQL (backend): `POSTGRES_HOST` (default `localhost`), `POSTGRES_PORT` (5432), `POSTGRES_USER` (postgres),
   `POSTGRES_PASSWORD`, `POSTGRES_DB` (default `support_db`), `POSTGRES_TEST_DB` (default `support_db_test`).
@@ -103,6 +107,22 @@ graph TD;
 | `ticket` | merge (thread reply / duplicate) or create; notify team / manager |
 | `build_reply` | customer reply per action (escalations and complaints never get an answer) |
 | `finish` | save the reply + decision, simulate the email for email/form customers |
+
+### Jev + LLM: who does what
+
+| Job | Who | Where |
+|---|---|---|
+| Auto-reply, prompt injection, ticket status, small talk, charged twice / hacked / outage | Rules (no model) | `backend/engine/rules.py`, `router` node |
+| "Does this message need the help articles?" (`kb_answer` / `direct`) | **Jev** (Gemini Decisions API, `models/gemini-decision-1`) | `backend/engine/jev.py`, called inside the `router` node |
+| Backup when Jev is off / fails (no key, network, timeout) | Groq router LLM (`ROUTER_MODEL`) → else `kb_answer` | `backend/engine/llm.py` → `route_with_llm` |
+| Customer reply, category, priority, ticket yes/no | Groq LLM (`GROQ_MODEL_NAME`) | `agent` node |
+| Final business rules | Rules | `apply_business_rules()` |
+
+Jev does not write text. One call asks 4 typed questions and gets numbers back:
+`needs_kb`, `team_must_act`, `off_topic` (`NoulQuestion` → probability of "yes") and `urgency` (`ScoreQuestion`, 0–2).
+`needs_kb ≥ threshold` → `kb_answer`; else `team_must_act` or `off_topic ≥ threshold` → `direct`; else `kb_answer`.
+The scores are saved in the route reason (shown on the Support Dashboard) and appear as `jev_router` in LangSmith.
+The graph nodes do not change.
 
 Step by step:
 
