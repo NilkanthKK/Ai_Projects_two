@@ -1,8 +1,8 @@
 """router node: saves the message, loads the history and decides the route (quick / kb_answer / direct)."""
 from backend.database import ensure_conversation, get_chat_history, save_message
-from backend.engine.jev import ROUTER_ENGINE, route_with_jev
+import backend.engine.jev as jev_mod          # module attrs read at call time -> the eval can switch models
+import backend.engine.llm as llm_mod
 from backend.engine.language import detect_language
-from backend.engine.llm import ROUTER_MODEL, route_with_llm
 from backend.engine.rules import detect_status_query, direct_ticket_reason, is_prompt_injection, small_talk_kind
 from backend.graph.state import SupportState
 
@@ -19,29 +19,7 @@ def router(state: SupportState) -> dict:
     history = get_chat_history(state["session_id"], limit=20)[:-1]   # earlier messages, current one excluded
     history_str = "\n".join(f"{m['role']}: {m['content']}" for m in history) or "(no earlier messages)"
 
-    quick = None
-    if state.get("is_auto_reply_header"):
-        quick, why = "ignore", "Email has an Auto-Submitted header (out-of-office / auto-reply)."
-    elif is_prompt_injection(text):
-        quick, why = "refuse", "Message tries to override the assistant's rules / perform admin actions."
-    elif detect_status_query(text)[0]:
-        quick, why = "ticket_status", "Customer asks about an existing ticket -> read it from the database."
-    elif channel == "chat" and small_talk_kind(text):
-        quick, why = "small_talk", f"Pure small talk ({small_talk_kind(text)}) -> template reply, no LLM / ticket."
-
-    if quick:
-        route = "quick"
-    elif reason := direct_ticket_reason(text):
-        route, why = "direct", f"Rule: {reason}"
-    else:
-        route, why = None, ""
-        if ROUTER_ENGINE == "jev":
-            route, why = route_with_jev(text, history_str)              # 1) Jev decides (numbers, no text)
-        if route is None:                                             # 2) Jev off / failed -> Groq router
-            llm_route, llm_why = route_with_llm(text, history_str)
-            route = llm_route or "kb_answer"                            # 3) that failed too -> kb_answer
-            llm_part = f"Router LLM ({ROUTER_MODEL}): {llm_why}" if llm_route else f"Default kb_answer. {llm_why}"
-            why = f"{why} -> {llm_part}" if why else llm_part
+    route, quick, why = decide_route(text, channel, history_str, bool(state.get("is_auto_reply_header")))
 
     return {
         "user_text": text,
@@ -61,3 +39,30 @@ def router(state: SupportState) -> dict:
         "ticket_id": None, "output": "", "category": None, "priority": None, "team": None, "action": None,
         "graph_path": [f"router:{quick or route}"],
     }
+
+
+def decide_route(text: str, channel: str = "chat", history_str: str = "", is_auto_reply_header: bool = False):
+    """Returns (route, quick_kind, why). Rules first (no model), then Jev, then the Groq router, then kb_answer."""
+    quick = None
+    if is_auto_reply_header:
+        quick, why = "ignore", "Email has an Auto-Submitted header (out-of-office / auto-reply)."
+    elif is_prompt_injection(text):
+        quick, why = "refuse", "Message tries to override the assistant's rules / perform admin actions."
+    elif detect_status_query(text)[0]:
+        quick, why = "ticket_status", "Customer asks about an existing ticket -> read it from the database."
+    elif channel == "chat" and small_talk_kind(text):
+        quick, why = "small_talk", f"Pure small talk ({small_talk_kind(text)}) -> template reply, no LLM / ticket."
+
+    if quick:
+        return "quick", quick, why
+    if reason := direct_ticket_reason(text):
+        return "direct", None, f"Rule: {reason}"
+    route, why = None, ""
+    if jev_mod.ROUTER_ENGINE == "jev":
+        route, why = jev_mod.route_with_jev(text, history_str)          # 1) Jev decides (numbers, no text)
+    if route is None:                                                 # 2) Jev off / failed -> Groq router
+        llm_route, llm_why = llm_mod.route_with_llm(text, history_str)
+        route = llm_route or "kb_answer"                                # 3) that failed too -> kb_answer
+        llm_part = f"Router LLM ({llm_mod.ROUTER_MODEL}): {llm_why}" if llm_route else f"Default kb_answer. {llm_why}"
+        why = f"{why} -> {llm_part}" if why else llm_part
+    return route, None, why

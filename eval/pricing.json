@@ -1,0 +1,11 @@
+{
+  "_note": "USD per 1M tokens. Sources: Groq pricing page via trackers (Dec 2026). PricingSaas reports a possible Dec 2026 rise for gpt-oss (120b: 0.33/0.71) - verify at https://console.groq.com/pricing and edit here. Unknown price = 0 (cost shown as 0).",
+  "usd_to_inr": 88.0,
+  "models": {
+    "openai/gpt-oss-120b": {"input": 0.15, "output": 0.60},
+    "openai/gpt-oss-20b": {"input": 0.075, "output": 0.30},
+    "qwen/qwen3.8-27b": {"input": 0.80, "output": 4.00},
+    "models/gemini-decision-1": {"input": 0.0, "output": 0.0},
+    "local-embeddings": {"input": 0.0, "output": 0.0}
+  }
+}

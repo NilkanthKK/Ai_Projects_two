@@ -7,6 +7,7 @@ The Groq LLM still writes every reply (agent node). If Jev is off or fails, rout
 router falls back to the Groq router (route_with_llm), then to kb_answer - same as before Jev.
 """
 import os
+import time
 from typing import Optional
 
 from langsmith import traceable
@@ -18,6 +19,30 @@ JEV_TIMEOUT_MS = int(os.getenv("JEV_TIMEOUT_MS", "8000"))
 
 _client = None
 _questions = None
+
+
+def set_jev(model: str = None, threshold: float = None, engine: str = None):
+    """Change Jev model / threshold / router engine at runtime (used by eval/run_eval.py)."""
+    global JEV_MODEL, JEV_THRESHOLD, ROUTER_ENGINE
+    if model:
+        JEV_MODEL = model
+    if threshold is not None:
+        JEV_THRESHOLD = float(threshold)
+    if engine:
+        ROUTER_ENGINE = engine.strip().lower()
+
+
+def _record(resp=None, latency_ms: float = 0.0, error: str = None):
+    """Tokens + latency of one Jev call into the shared usage tracker (never breaks routing)."""
+    try:
+        from backend.engine.llm import record_usage
+        um = (getattr(resp, "usage", None) or getattr(resp, "usage_metadata", None)) if resp is not None else None
+        get = (lambda k: (um.get(k) if isinstance(um, dict) else getattr(um, k, None))) if um else (lambda k: None)
+        record_usage("jev", JEV_MODEL, latency_ms=latency_ms,
+                     input_tokens=get("total_input_tokens") or get("input_tokens") or 0,
+                     output_tokens=get("total_output_tokens") or get("output_tokens") or 0, error=error)
+    except Exception:
+        pass
 
 
 def _get_client():
@@ -68,11 +93,13 @@ def route_with_jev(text: str, history_str: str = "") -> tuple[Optional[str], str
         return None, "Jev skipped (GOOGLE_API_KEY not set)."
     try:
         recent = "\n".join((history_str or "").splitlines()[-4:])   # last few lines are enough context
+        t0 = time.perf_counter()
         resp = _get_client().decisions.create(
             model=JEV_MODEL,
             input=f"Recent chat:\n{recent or '(none)'}\n\nLatest customer message:\n{text}",
             questions=_get_questions(),
         )
+        _record(resp, (time.perf_counter() - t0) * 1000)
         a = resp.answers or {}
         needs_kb, act, off = a["needs_kb"].noul, a["team_must_act"].noul, a["off_topic"].noul
         scores = (f"needs_kb={needs_kb:.2f} team_must_act={act:.2f} off_topic={off:.2f} "
@@ -85,4 +112,5 @@ def route_with_jev(text: str, history_str: str = "") -> tuple[Optional[str], str
             route = "kb_answer"     # unsure -> safe default (same as the Groq router prompt)
         return route, f"Jev ({JEV_MODEL.split('/')[-1]}): {scores}"
     except Exception as e:
+        _record(error=f"{type(e).__name__}: {str(e)[:120]}")
         return None, f"Jev failed ({type(e).__name__}: {str(e)[:120]})."

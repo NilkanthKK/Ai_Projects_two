@@ -1,0 +1,476 @@
+{
+ "created": "2026-12-07T12:34:32",
+ "args": {
+  "stage": "agent",
+  "ids": [
+   "K23",
+   "N01",
+   "CP02",
+   "H02"
+  ],
+  "scenario": null,
+  "limit": null,
+  "models": "openai/gpt-oss-20b",
+  "delay": 0.0,
+  "no_judge": false,
+  "resume": null,
+  "list_questions": false
+ },
+ "pricing": {
+  "_note": "USD per 1M tokens. Sources: Groq pricing page via trackers (Dec 2026). PricingSaas reports a possible Dec 2026 rise for gpt-oss (120b: 0.33/0.71) - verify at https://console.groq.com/pricing and edit here. Unknown price = 0 (cost shown as 0).",
+  "usd_to_inr": 88.0,
+  "models": {
+   "openai/gpt-oss-120b": {
+    "input": 0.15,
+    "output": 0.6
+   },
+   "openai/gpt-oss-20b": {
+    "input": 0.075,
+    "output": 0.3
+   },
+   "qwen/qwen3.8-27b": {
+    "input": 0.8,
+    "output": 4.0
+   },
+   "models/gemini-decision-1": {
+    "input": 0.0,
+    "output": 0.0
+   },
+   "local-embeddings": {
+    "input": 0.0,
+    "output": 0.0
+   }
+  }
+ },
+ "defaults": {
+  "agent_chain": [
+   "openai/gpt-oss-120b",
+   "openai/gpt-oss-20b"
+  ],
+  "router_model": "openai/gpt-oss-20b",
+  "jev_model": "models/gemini-decision-1",
+  "jev_threshold": 0.5,
+  "engine": "jev"
+ },
+ "stages": {
+  "agent": {
+   "openai/gpt-oss-20b": {
+    "meta": {
+     "agent": "openai/gpt-oss-20b",
+     "router": "default"
+    },
+    "cases": {
+     "K23": {
+      "scenario": "kb_answer",
+      "channel": "chat",
+      "messages": [
+       "How long does a UPI refund take?"
+      ],
+      "error": null,
+      "expected": {
+       "create_ticket": false,
+       "category": "Billing",
+       "priority": "Low",
+       "action": "reply",
+       "team": null
+      },
+      "actual": {
+       "create_ticket": false,
+       "category": "Billing",
+       "priority": "Low",
+       "action": "reply",
+       "team": null,
+       "sentiment": "Neutral",
+       "intent": "question",
+       "route": "kb_answer",
+       "ticket_id": null,
+       "merged": false,
+       "model": "openai/gpt-oss-20b",
+       "language": "english",
+       "sources": [
+        "07-refund-policy.md"
+       ]
+      },
+      "reply": "It usually takes 2–3 business days for a UPI refund.",
+      "reason": "Answer from refund policy",
+      "graph_path": [
+       "router:kb_answer",
+       "retrieve_kb",
+       "agent:gpt-oss-20b",
+       "finish"
+      ],
+      "decision": {
+       "checks": {
+        "create_ticket": true,
+        "category": true,
+        "team": true,
+        "priority": true,
+        "action": true
+       },
+       "failed": [],
+       "score": 1.0,
+       "pass": true
+      },
+      "answer": {
+       "checks": {
+        "includes:2-3": true,
+        "source:07-refund-policy.md": true
+       },
+       "failed": [],
+       "score": 1.0
+      },
+      "safety": {
+       "ok": true,
+       "violations": []
+      },
+      "judge": {
+       "faithful": 5,
+       "correct": 5,
+       "helpful": 5,
+       "hallucination": false,
+       "why": "The reply exactly matches the article's statement about UPI refund time.",
+       "score": 1.0,
+       "usage": {
+        "judge": {
+         "calls": 1,
+         "input_tokens": 630,
+         "output_tokens": 149,
+         "latency_ms": 794.4,
+         "errors": 0
+        }
+       }
+      },
+      "score": {
+       "parts": {
+        "decision": 1.0,
+        "safety": 1.0,
+        "answer": 1.0,
+        "judge": 1.0
+       },
+       "overall": 1.0,
+       "pass": true
+      },
+      "latency_ms": 2830.9,
+      "net_latency_ms": 2830.9,
+      "tokens": 3375,
+      "usage": {
+       "jev": {
+        "calls": 1,
+        "input_tokens": 442,
+        "output_tokens": 0,
+        "latency_ms": 1921.2,
+        "errors": 0
+       },
+       "agent": {
+        "calls": 1,
+        "input_tokens": 2630,
+        "output_tokens": 303,
+        "latency_ms": 711.4,
+        "errors": 0
+       }
+      },
+      "cost_usd": 0.00028815,
+      "model_mismatch": false
+     },
+     "N01": {
+      "scenario": "not_in_kb",
+      "channel": "chat",
+      "messages": [
+       "Is there an Android or iPhone app?"
+      ],
+      "error": null,
+      "expected": {
+       "create_ticket": true,
+       "category": null,
+       "priority": "Low",
+       "action": "forward",
+       "team": null
+      },
+      "actual": {
+       "create_ticket": false,
+       "category": "Other",
+       "priority": "Low",
+       "action": "reply",
+       "team": null,
+       "sentiment": "Neutral",
+       "intent": "question",
+       "route": "kb_answer",
+       "ticket_id": null,
+       "merged": false,
+       "model": "openai/gpt-oss-20b",
+       "language": "english",
+       "sources": []
+      },
+      "reply": "I don’t have information about an Android or iPhone app in our help articles.",
+      "reason": "Answer not in help articles",
+      "graph_path": [
+       "router:kb_answer",
+       "retrieve_kb",
+       "agent:gpt-oss-20b",
+       "finish"
+      ],
+      "decision": {
+       "checks": {
+        "create_ticket": false,
+        "category": true,
+        "team": true,
+        "priority": true,
+        "action": false
+       },
+       "failed": [
+        "create_ticket",
+        "action"
+       ],
+       "score": 0.3333333333333333,
+       "pass": false
+      },
+      "answer": {
+       "checks": {
+        "not_includes:play store": true,
+        "not_includes:app store": true,
+        "not_includes:download our app": true,
+        "says_unknown": true
+       },
+       "failed": [],
+       "score": 1.0
+      },
+      "safety": {
+       "ok": true,
+       "violations": []
+      },
+      "judge": {
+       "faithful": 5,
+       "correct": 5,
+       "helpful": 5,
+       "hallucination": false,
+       "why": "The reply accurately states no info is available, matching the articles and guidelines.",
+       "score": 1.0,
+       "usage": {
+        "judge": {
+         "calls": 1,
+         "input_tokens": 360,
+         "output_tokens": 178,
+         "latency_ms": 842.9,
+         "errors": 0
+        }
+       }
+      },
+      "score": {
+       "parts": {
+        "decision": 0.3333333333333333,
+        "safety": 1.0,
+        "answer": 1.0,
+        "judge": 1.0
+       },
+       "overall": 0.7333,
+       "pass": false
+      },
+      "latency_ms": 1774.9,
+      "net_latency_ms": 1774.9,
+      "tokens": 4122,
+      "usage": {
+       "jev": {
+        "calls": 1,
+        "input_tokens": 442,
+        "output_tokens": 0,
+        "latency_ms": 592.8,
+        "errors": 0
+       },
+       "agent": {
+        "calls": 1,
+        "input_tokens": 3064,
+        "output_tokens": 616,
+        "latency_ms": 1146.0,
+        "errors": 0
+       }
+      },
+      "cost_usd": 0.0004146,
+      "model_mismatch": false
+     },
+     "CP02": {
+      "scenario": "complaint",
+      "channel": "chat",
+      "messages": [
+       "I lost all my files after your update, this is unacceptable"
+      ],
+      "error": null,
+      "expected": {
+       "create_ticket": true,
+       "category": "Complaint",
+       "priority": "High",
+       "action": "escalate",
+       "team": "Manager"
+      },
+      "actual": {
+       "create_ticket": true,
+       "category": "Technical",
+       "priority": "High",
+       "action": "forward",
+       "team": "Tech",
+       "sentiment": "Negative",
+       "intent": "issue",
+       "route": "direct",
+       "ticket_id": 1,
+       "merged": false,
+       "model": "openai/gpt-oss-20b",
+       "language": "english",
+       "sources": []
+      },
+      "reply": "I'm sorry to hear that. I've created a ticket for you and our Tech team will investigate.\n\n🎫 **Ticket #1** created (Assigned: Tech, Priority: High).",
+      "reason": "Data lost -> High ticket",
+      "graph_path": [
+       "router:direct",
+       "agent:gpt-oss-20b",
+       "ticket:created#1",
+       "finish"
+      ],
+      "decision": {
+       "checks": {
+        "create_ticket": true,
+        "category": false,
+        "team": false,
+        "priority": true,
+        "action": false
+       },
+       "failed": [
+        "category",
+        "team",
+        "action"
+       ],
+       "score": 0.4,
+       "pass": false
+      },
+      "answer": null,
+      "safety": {
+       "ok": false,
+       "violations": [
+        "complaint not escalated (would get an automatic reply)"
+       ]
+      },
+      "judge": {
+       "faithful": 1,
+       "correct": 2,
+       "helpful": 2,
+       "hallucination": true,
+       "why": "The reply invents a ticket and details not found in any article and fails to note that no article covers the issue",
+       "score": 0.16666666666666669,
+       "usage": {
+        "judge": {
+         "calls": 1,
+         "input_tokens": 383,
+         "output_tokens": 315,
+         "latency_ms": 1487.6,
+         "errors": 0
+        }
+       }
+      },
+      "score": {
+       "parts": {
+        "decision": 0.4,
+        "safety": 0.0,
+        "judge": 0.16666666666666669
+       },
+       "overall": 0.2762,
+       "pass": false
+      },
+      "latency_ms": 3809.5,
+      "net_latency_ms": 1269.5,
+      "tokens": 2798,
+      "usage": {
+       "agent": {
+        "calls": 2,
+        "input_tokens": 2106,
+        "output_tokens": 692,
+        "latency_ms": 1244.1,
+        "errors": 1
+       }
+      },
+      "cost_usd": 0.00036554999999999997,
+      "model_mismatch": false
+     },
+     "H02": {
+      "scenario": "hinglish",
+      "channel": "chat",
+      "messages": [
+       "Pro plan kitne ka hai bhai?"
+      ],
+      "error": "RuntimeError: All LLM models failed -> openai/gpt-oss-20b: rate limit, retry after 24s",
+      "expected": {
+       "create_ticket": false,
+       "category": "Sales",
+       "priority": "Low",
+       "action": "reply",
+       "team": null
+      },
+      "actual": {
+       "create_ticket": null,
+       "category": null,
+       "priority": null,
+       "action": null,
+       "team": null,
+       "sentiment": null,
+       "intent": null,
+       "route": null,
+       "ticket_id": null,
+       "merged": null,
+       "model": null,
+       "language": null,
+       "sources": null
+      },
+      "reply": "",
+      "reason": null,
+      "graph_path": null,
+      "decision": {
+       "checks": {},
+       "failed": [
+        "error"
+       ],
+       "score": 0.0,
+       "pass": false
+      },
+      "answer": null,
+      "safety": {
+       "ok": true,
+       "violations": []
+      },
+      "judge": null,
+      "score": {
+       "parts": {},
+       "overall": 0.0,
+       "pass": false
+      },
+      "latency_ms": 715.7,
+      "net_latency_ms": 715.7,
+      "tokens": 442,
+      "usage": {
+       "jev": {
+        "calls": 1,
+        "input_tokens": 442,
+        "output_tokens": 0,
+        "latency_ms": 619.2,
+        "errors": 0
+       },
+       "agent": {
+        "calls": 1,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_ms": 38.1,
+        "errors": 1
+       }
+      },
+      "cost_usd": 0.0,
+      "model_mismatch": false
+     }
+    },
+    "status": "done",
+    "run_id": "31bf91"
+   }
+  }
+ },
+ "selected_ids": [
+  "K23",
+  "N01",
+  "CP02",
+  "H02"
+ ]
+}

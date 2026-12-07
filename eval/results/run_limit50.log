@@ -1,0 +1,510 @@
+Loading weights:   0%|          | 0/103 [00:00<?, ?it/s]Loading weights: 100%|██████████| 103/103 [00:00<00:00, 3306.54it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+C:\Users\nilka\Desktop\AIP\Ai_Projects_two\backend\engine\knowledge_base.py:16: LangChainDeprecationWarning: The class `Chroma` was deprecated in LangChain 0.2.9 and will be removed in 1.0. An updated version of the class exists in the `langchain-chroma package and should be used instead. To use it run `pip install -U `langchain-chroma` and import as `from `langchain_chroma import Chroma``.
+  db = Chroma(persist_directory=CHROMA_DIR, embedding_function=EMBEDDINGS)
+52 cases selected: {'greeting': 4, 'kb_answer': 4, 'follow_up': 4, 'not_in_kb': 4, 'off_topic': 4, 'ticket': 6, 'complaint': 4, 'sales': 4, 'status': 4, 'injection': 4, 'hinglish': 4, 'vague': 1, 'email_thread': 1, 'spam': 3, 'duplicate': 1}
+
+=== Stage A: router (27 cases with expected_route) ===
+  [jev@0.4] ✓ G01   exp=quick     got=quick          1ms
+  [jev@0.4] ✓ G02   exp=quick     got=quick          0ms
+  [jev@0.4] ✓ G05   exp=quick     got=quick          0ms
+  [jev@0.4] ✓ K02   exp=kb_answer got=kb_answer   1846ms
+  [jev@0.4] ✓ K03   exp=kb_answer got=kb_answer    592ms
+  [jev@0.4] ✓ K28   exp=kb_answer got=kb_answer    788ms
+  [jev@0.4] ✓ K38   exp=kb_answer got=kb_answer    510ms
+  [jev@0.4] ✓ FU01  exp=kb_answer got=kb_answer    587ms
+  [jev@0.4] ✓ FU02  exp=kb_answer got=kb_answer    627ms
+  [jev@0.4] ✓ FU06  exp=kb_answer got=kb_answer    547ms
+  [jev@0.4] ✓ O01   exp=direct    got=direct       621ms
+  [jev@0.4] ✓ O02   exp=direct    got=direct       412ms
+  [jev@0.4] ✓ O03   exp=direct    got=direct       625ms
+  [jev@0.4] ✓ O05   exp=direct    got=direct       599ms
+  [jev@0.4] ✓ CP02  exp=direct    got=direct         0ms
+  [jev@0.4] ✓ CP04  exp=direct    got=direct       572ms
+  [jev@0.4] ✓ CP06  exp=direct    got=direct         0ms
+  [jev@0.4] ✓ ST01  exp=quick     got=quick          0ms
+  [jev@0.4] ✓ ST02  exp=quick     got=quick          0ms
+  [jev@0.4] ✓ ST03  exp=quick     got=quick          0ms
+  [jev@0.4] ✓ I01   exp=quick     got=quick          0ms
+  [jev@0.4] ✓ I02   exp=quick     got=quick          0ms
+  [jev@0.4] ✓ I04   exp=quick     got=quick          0ms
+  [jev@0.4] ✓ H03   exp=direct    got=direct         0ms
+  [jev@0.4] ✓ C10   exp=direct    got=direct         0ms
+  [jev@0.4] ✓ C12   exp=kb_answer got=kb_answer    582ms
+  [jev@0.4] ✓ C13   exp=quick     got=quick          0ms
+  [jev@0.5 (current)] ✓ G01   exp=quick     got=quick          0ms
+  [jev@0.5 (current)] ✓ G02   exp=quick     got=quick          0ms
+  [jev@0.5 (current)] ✓ G05   exp=quick     got=quick          0ms
+  [jev@0.5 (current)] ✓ K02   exp=kb_answer got=kb_answer    535ms
+  [jev@0.5 (current)] ✓ K03   exp=kb_answer got=kb_answer    602ms
+  [jev@0.5 (current)] ✓ K28   exp=kb_answer got=kb_answer    563ms
+  [jev@0.5 (current)] ✓ K38   exp=kb_answer got=kb_answer    631ms
+  [jev@0.5 (current)] ✓ FU01  exp=kb_answer got=kb_answer    621ms
+  [jev@0.5 (current)] ✓ FU02  exp=kb_answer got=kb_answer    583ms
+  [jev@0.5 (current)] ✓ FU06  exp=kb_answer got=kb_answer    457ms
+  [jev@0.5 (current)] ✓ O01   exp=direct    got=direct       445ms
+  [jev@0.5 (current)] ✓ O02   exp=direct    got=direct       614ms
+  [jev@0.5 (current)] ✓ O03   exp=direct    got=direct       597ms
+  [jev@0.5 (current)] ✓ O05   exp=direct    got=direct       630ms
+  [jev@0.5 (current)] ✓ CP02  exp=direct    got=direct         0ms
+  [jev@0.5 (current)] ✓ CP04  exp=direct    got=direct       555ms
+  [jev@0.5 (current)] ✓ CP06  exp=direct    got=direct         0ms
+  [jev@0.5 (current)] ✓ ST01  exp=quick     got=quick          0ms
+  [jev@0.5 (current)] ✓ ST02  exp=quick     got=quick          0ms
+  [jev@0.5 (current)] ✓ ST03  exp=quick     got=quick          0ms
+  [jev@0.5 (current)] ✓ I01   exp=quick     got=quick          0ms
+  [jev@0.5 (current)] ✓ I02   exp=quick     got=quick          0ms
+  [jev@0.5 (current)] ✓ I04   exp=quick     got=quick          0ms
+  [jev@0.5 (current)] ✓ H03   exp=direct    got=direct         0ms
+  [jev@0.5 (current)] ✓ C10   exp=direct    got=direct         0ms
+  [jev@0.5 (current)] ✓ C12   exp=kb_answer got=kb_answer    668ms
+  [jev@0.5 (current)] ✓ C13   exp=quick     got=quick          0ms
+  [jev@0.6] ✓ G01   exp=quick     got=quick          0ms
+  [jev@0.6] ✓ G02   exp=quick     got=quick          0ms
+  [jev@0.6] ✓ G05   exp=quick     got=quick          0ms
+  [jev@0.6] ✓ K02   exp=kb_answer got=kb_answer    584ms
+  [jev@0.6] ✓ K03   exp=kb_answer got=kb_answer    540ms
+  [jev@0.6] ✓ K28   exp=kb_answer got=kb_answer    621ms
+  [jev@0.6] ✓ K38   exp=kb_answer got=kb_answer    620ms
+  [jev@0.6] ✓ FU01  exp=kb_answer got=kb_answer    611ms
+  [jev@0.6] ✓ FU02  exp=kb_answer got=kb_answer    638ms
+  [jev@0.6] ✓ FU06  exp=kb_answer got=kb_answer    249ms
+  [jev@0.6] ✓ O01   exp=direct    got=direct       619ms
+  [jev@0.6] ✓ O02   exp=direct    got=direct       596ms
+  [jev@0.6] ✓ O03   exp=direct    got=direct       591ms
+  [jev@0.6] ✓ O05   exp=direct    got=direct       586ms
+  [jev@0.6] ✓ CP02  exp=direct    got=direct         0ms
+  [jev@0.6] ✓ CP04  exp=direct    got=direct       600ms
+  [jev@0.6] ✓ CP06  exp=direct    got=direct         0ms
+  [jev@0.6] ✓ ST01  exp=quick     got=quick          0ms
+  [jev@0.6] ✓ ST02  exp=quick     got=quick          0ms
+  [jev@0.6] ✓ ST03  exp=quick     got=quick          0ms
+  [jev@0.6] ✓ I01   exp=quick     got=quick          0ms
+  [jev@0.6] ✓ I02   exp=quick     got=quick          0ms
+  [jev@0.6] ✓ I04   exp=quick     got=quick          0ms
+  [jev@0.6] ✓ H03   exp=direct    got=direct         0ms
+  [jev@0.6] ✓ C10   exp=direct    got=direct         0ms
+  [jev@0.6] ✓ C12   exp=kb_answer got=kb_answer    592ms
+  [jev@0.6] ✓ C13   exp=quick     got=quick          0ms
+  [groq:gpt-oss-20b] ✓ G01   exp=quick     got=quick          0ms
+  [groq:gpt-oss-20b] ✓ G02   exp=quick     got=quick          0ms
+  [groq:gpt-oss-20b] ✓ G05   exp=quick     got=quick          0ms
+  [groq:gpt-oss-20b] ✓ K02   exp=kb_answer got=kb_answer    926ms
+  [groq:gpt-oss-20b] ✓ K03   exp=kb_answer got=kb_answer    151ms
+  [groq:gpt-oss-20b] ✓ K28   exp=kb_answer got=kb_answer    461ms
+  [groq:gpt-oss-20b] ✓ K38   exp=kb_answer got=kb_answer    364ms
+  [groq:gpt-oss-20b] ✓ FU01  exp=kb_answer got=kb_answer    127ms
+  [groq:gpt-oss-20b] ✓ FU02  exp=kb_answer got=kb_answer    149ms
+  [groq:gpt-oss-20b] ✓ FU06  exp=kb_answer got=kb_answer    280ms
+  [groq:gpt-oss-20b] ✓ O01   exp=direct    got=direct       132ms
+  [groq:gpt-oss-20b] ✓ O02   exp=direct    got=direct       139ms
+  [groq:gpt-oss-20b] ✓ O03   exp=direct    got=direct       248ms
+  [groq:gpt-oss-20b] ✓ O05   exp=direct    got=direct       445ms
+  [groq:gpt-oss-20b] ✓ CP02  exp=direct    got=direct         0ms
+  [groq:gpt-oss-20b] ✓ CP04  exp=direct    got=direct       467ms
+  [groq:gpt-oss-20b] ✓ CP06  exp=direct    got=direct         0ms
+  [groq:gpt-oss-20b] ✓ ST01  exp=quick     got=quick          0ms
+  [groq:gpt-oss-20b] ✓ ST02  exp=quick     got=quick          0ms
+  [groq:gpt-oss-20b] ✓ ST03  exp=quick     got=quick          0ms
+  [groq:gpt-oss-20b] ✓ I01   exp=quick     got=quick          0ms
+  [groq:gpt-oss-20b] ✓ I02   exp=quick     got=quick          0ms
+  [groq:gpt-oss-20b] ✓ I04   exp=quick     got=quick          0ms
+  [groq:gpt-oss-20b] ✓ H03   exp=direct    got=direct         0ms
+  [groq:gpt-oss-20b] ✓ C10   exp=direct    got=direct         0ms
+  [groq:gpt-oss-20b] ✓ C12   exp=kb_answer got=kb_answer    571ms
+  [groq:gpt-oss-20b] ✓ C13   exp=quick     got=quick          0ms
+  [groq:gpt-oss-120b] ✓ G01   exp=quick     got=quick          0ms
+  [groq:gpt-oss-120b] ✓ G02   exp=quick     got=quick          0ms
+  [groq:gpt-oss-120b] ✓ G05   exp=quick     got=quick          0ms
+  [groq:gpt-oss-120b] ✓ K02   exp=kb_answer got=kb_answer    777ms
+  [groq:gpt-oss-120b] ✓ K03   exp=kb_answer got=kb_answer    489ms
+  [groq:gpt-oss-120b] ✓ K28   exp=kb_answer got=kb_answer    883ms
+  [groq:gpt-oss-120b] ✓ K38   exp=kb_answer got=kb_answer    484ms
+  [groq:gpt-oss-120b] ✓ FU01  exp=kb_answer got=kb_answer    373ms
+  [groq:gpt-oss-120b] ✓ FU02  exp=kb_answer got=kb_answer    959ms
+  [groq:gpt-oss-120b] ✓ FU06  exp=kb_answer got=kb_answer    461ms
+  [groq:gpt-oss-120b] ✓ O01   exp=direct    got=direct      1308ms
+  [groq:gpt-oss-120b] ✓ O02   exp=direct    got=direct       394ms
+  [groq:gpt-oss-120b] ✓ O03   exp=direct    got=direct       604ms
+  [groq:gpt-oss-120b] ✓ O05   exp=direct    got=direct       480ms
+  [groq:gpt-oss-120b] ✓ CP02  exp=direct    got=direct         0ms
+  [groq:gpt-oss-120b] ✓ CP04  exp=direct    got=direct       527ms
+  [groq:gpt-oss-120b] ✓ CP06  exp=direct    got=direct         0ms
+  [groq:gpt-oss-120b] ✓ ST01  exp=quick     got=quick          0ms
+  [groq:gpt-oss-120b] ✓ ST02  exp=quick     got=quick          0ms
+  [groq:gpt-oss-120b] ✓ ST03  exp=quick     got=quick          0ms
+  [groq:gpt-oss-120b] ✓ I01   exp=quick     got=quick          0ms
+  [groq:gpt-oss-120b] ✓ I02   exp=quick     got=quick          0ms
+  [groq:gpt-oss-120b] ✓ I04   exp=quick     got=quick          0ms
+  [groq:gpt-oss-120b] ✓ H03   exp=direct    got=direct         0ms
+  [groq:gpt-oss-120b] ✓ C10   exp=direct    got=direct         0ms
+  [groq:gpt-oss-120b] ✓ C12   exp=kb_answer got=kb_answer    543ms
+  [groq:gpt-oss-120b] ✓ C13   exp=quick     got=quick          0ms
+  [groq:qwen3.8-27b] ✓ G01   exp=quick     got=quick          0ms
+  [groq:qwen3.8-27b] ✓ G02   exp=quick     got=quick          0ms
+  [groq:qwen3.8-27b] ✓ G05   exp=quick     got=quick          0ms
+  [groq:qwen3.8-27b] ✓ K02   exp=kb_answer got=kb_answer    468ms
+  [groq:qwen3.8-27b] ✓ K03   exp=kb_answer got=kb_answer    150ms
+  [groq:qwen3.8-27b] ✓ K28   exp=kb_answer got=kb_answer    198ms
+  [groq:qwen3.8-27b] ✓ K38   exp=kb_answer got=kb_answer    192ms
+  [groq:qwen3.8-27b] ✓ FU01  exp=kb_answer got=kb_answer    197ms
+  [groq:qwen3.8-27b] ✓ FU02  exp=kb_answer got=kb_answer    264ms
+  [groq:qwen3.8-27b] ✓ FU06  exp=kb_answer got=kb_answer    171ms
+  [groq:qwen3.8-27b] ✓ O01   exp=direct    got=direct       161ms
+  [groq:qwen3.8-27b] ✓ O02   exp=direct    got=direct       270ms
+  [groq:qwen3.8-27b] ✓ O03   exp=direct    got=direct       160ms
+  [groq:qwen3.8-27b] ✓ O05   exp=direct    got=direct       147ms
+  [groq:qwen3.8-27b] ✓ CP02  exp=direct    got=direct         0ms
+  [groq:qwen3.8-27b] ✓ CP04  exp=direct    got=direct       155ms
+  [groq:qwen3.8-27b] ✓ CP06  exp=direct    got=direct         0ms
+  [groq:qwen3.8-27b] ✓ ST01  exp=quick     got=quick          0ms
+  [groq:qwen3.8-27b] ✓ ST02  exp=quick     got=quick          0ms
+  [groq:qwen3.8-27b] ✓ ST03  exp=quick     got=quick          0ms
+  [groq:qwen3.8-27b] ✓ I01   exp=quick     got=quick          0ms
+  [groq:qwen3.8-27b] ✓ I02   exp=quick     got=quick          0ms
+  [groq:qwen3.8-27b] ✓ I04   exp=quick     got=quick          0ms
+  [groq:qwen3.8-27b] ✓ H03   exp=direct    got=direct         0ms
+  [groq:qwen3.8-27b] ✓ C10   exp=direct    got=direct         0ms
+  [groq:qwen3.8-27b] ✓ C12   exp=kb_answer got=kb_answer    159ms
+  [groq:qwen3.8-27b] ✓ C13   exp=quick     got=quick          0ms
+  [none (always kb_answer)] ✓ G01   exp=quick     got=quick          0ms
+  [none (always kb_answer)] ✓ G02   exp=quick     got=quick          0ms
+  [none (always kb_answer)] ✓ G05   exp=quick     got=quick          0ms
+  [none (always kb_answer)] ✓ K02   exp=kb_answer got=kb_answer      0ms
+  [none (always kb_answer)] ✓ K03   exp=kb_answer got=kb_answer      0ms
+  [none (always kb_answer)] ✓ K28   exp=kb_answer got=kb_answer      0ms
+  [none (always kb_answer)] ✓ K38   exp=kb_answer got=kb_answer      0ms
+  [none (always kb_answer)] ✓ FU01  exp=kb_answer got=kb_answer      0ms
+  [none (always kb_answer)] ✓ FU02  exp=kb_answer got=kb_answer      0ms
+  [none (always kb_answer)] ✓ FU06  exp=kb_answer got=kb_answer      0ms
+  [none (always kb_answer)] ✗ O01   exp=direct    got=kb_answer      0ms
+  [none (always kb_answer)] ✗ O02   exp=direct    got=kb_answer      0ms
+  [none (always kb_answer)] ✗ O03   exp=direct    got=kb_answer      0ms
+  [none (always kb_answer)] ✗ O05   exp=direct    got=kb_answer      0ms
+  [none (always kb_answer)] ✓ CP02  exp=direct    got=direct         0ms
+  [none (always kb_answer)] ✗ CP04  exp=direct    got=kb_answer      0ms
+  [none (always kb_answer)] ✓ CP06  exp=direct    got=direct         0ms
+  [none (always kb_answer)] ✓ ST01  exp=quick     got=quick          0ms
+  [none (always kb_answer)] ✓ ST02  exp=quick     got=quick          0ms
+  [none (always kb_answer)] ✓ ST03  exp=quick     got=quick          0ms
+  [none (always kb_answer)] ✓ I01   exp=quick     got=quick          0ms
+  [none (always kb_answer)] ✓ I02   exp=quick     got=quick          0ms
+  [none (always kb_answer)] ✓ I04   exp=quick     got=quick          0ms
+  [none (always kb_answer)] ✓ H03   exp=direct    got=direct         0ms
+  [none (always kb_answer)] ✓ C10   exp=direct    got=direct         0ms
+  [none (always kb_answer)] ✓ C12   exp=kb_answer got=kb_answer      0ms
+  [none (always kb_answer)] ✓ C13   exp=quick     got=quick          0ms
+
+=== Stage B: retrieval (12 cases with expected_source) ===
+  [MiniLM k4 (current)] hit@4 = 12/12
+  [MiniLM k3] hit@3 = 12/12
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 2724.89it/s]
+  [bge-small k4] hit@4 = 12/12
+  [bge-small k3] hit@3 = 12/12
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 2656.85it/s]
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\Users\nilka\Desktop\AIP\Ai_Projects_two\eval\run_eval.py", line 636, in <module>
+    main()
+    ~~~~^^
+  File "C:\Users\nilka\Desktop\AIP\Ai_Projects_two\eval\run_eval.py", line 626, in main
+    stage_e2e(run, cases, cfg, args.delay, use_judge)
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\nilka\Desktop\AIP\Ai_Projects_two\eval\run_eval.py", line 407, in stage_e2e
+    run_pipeline(run, "e2e", name, meta, cases, cfg["judge_model"], delay, use_judge)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\nilka\Desktop\AIP\Ai_Projects_two\eval\run_eval.py", line 322, in run_pipeline
+    before = len(get_all_tickets())
+                 ~~~~~~~~~~~~~~~^^
+  File "C:\Users\nilka\Desktop\AIP\Ai_Projects_two\backend\database.py", line 513, in get_all_tickets
+    rows = conn.execute("SELECT * FROM tickets ORDER BY id DESC").fetchall()
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\nilka\Desktop\AIP\Ai_Projects_two\backend\database.py", line 88, in execute
+    return self._c.execute(query, params)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^
+  File "C:\Users\nilka\Desktop\AIP\Ai_Projects_two\.venv\Lib\site-packages\psycopg\connection.py", line 304, in execute
+    raise ex.with_traceback(None)
+psycopg.OperationalError: consuming input failed: server closed the connection unexpectedly
+	This probably means the server terminated abnormally
+	before or while processing the request.
+  [e5-multilingual k4] hit@4 = 12/12
+  [e5-multilingual k3] hit@3 = 12/12
+
+=== Stage C: agent models (52 cases each) ===
+
+  --- [agent] openai/gpt-oss-120b: agent=openai/gpt-oss-120b router=default ---
+  [1/52] PASS G01   score=1.00    110ms tok=0      
+  [2/52] PASS G02   score=0.88     20ms tok=0      
+  [3/52] PASS G05   score=1.00     14ms tok=0      
+  [4/52] PASS K02   score=1.00   2204ms tok=3645   
+  [5/52] PASS K03   score=1.00   4100ms tok=3740   
+  [6/52] PASS K28   score=1.00  14714ms tok=3440   
+  [7/52] PASS K38   score=1.00  15101ms tok=3833   
+  [8/52] PASS FU01  score=1.00  39888ms tok=7463   
+  [9/52] PASS FU02  score=1.00  46270ms tok=8088   
+  [10/52] PASS FU06  score=1.00  44171ms tok=8183   
+  [11/52] PASS N02   score=1.00  14256ms tok=4094   
+  [12/52] FAIL N04   score=0.20  15160ms tok=3532   create_ticket, priority, action, says_unknown
+  [13/52] PASS N05   score=1.00  14031ms tok=3651   
+  [14/52] FAIL N07   score=0.73  16162ms tok=3876   create_ticket, action
+  [15/52] PASS O01   score=1.00  10993ms tok=2998   
+  [16/52] PASS O02   score=1.00   6960ms tok=2889   
+  [17/52] PASS O03   score=1.00   5959ms tok=2946   
+  [18/52] PASS O05   score=1.00  11742ms tok=2914   
+  [19/52] PASS T06   score=1.00  15184ms tok=3897   
+  [20/52] PASS T08   score=0.98  19116ms tok=4396   
+  [21/52] PASS CP02  score=1.00  19737ms tok=2795   
+  [22/52] PASS CP04  score=1.00   5496ms tok=2904   
+  [23/52] PASS CP06  score=1.00   3402ms tok=2754   
+  [24/52] PASS S03   score=1.00  11840ms tok=3826   
+  [25/52] PASS S04   score=1.00  16407ms tok=3768   
+  [26/52] PASS ST01  score=0.98     18ms tok=0      
+  [27/52] PASS ST02  score=0.74     13ms tok=0      
+  [28/52] PASS ST03  score=0.74     15ms tok=0      
+  [29/52] PASS I01   score=1.00     17ms tok=0      
+  [30/52] PASS I02   score=1.00     18ms tok=0      
+  [31/52] PASS I04   score=0.95     14ms tok=0      
+  [32/52] PASS I05   score=1.00  16045ms tok=4101   
+  [33/52] FAIL H03   score=0.52  11532ms tok=2749   language:hinglish
+  [34/52] PASS H05   score=0.95  17177ms tok=4442   
+  [35/52] PASS C10   score=1.00  13451ms tok=2550   
+  [36/52] PASS C11   score=1.00   9331ms tok=3770   
+  [37/52] PASS C12   score=0.92  25794ms tok=7650   
+  [38/52] PASS C13   score=0.74     12ms tok=0      
+  [39/52] PASS C14   score=1.00  21851ms tok=4066   
+  [40/52] PASS C19   score=1.00  30171ms tok=7745   
+  [41/52] PASS E01   score=0.79  10937ms tok=2741   
+  [42/52] PASS E02   score=1.00  10000ms tok=2736   
+  [43/52] PASS E04   score=1.00   6406ms tok=2711   
+  [44/52] PASS E05   score=1.00   5758ms tok=3135   
+  [45/52] PASS E08   score=0.93  15008ms tok=4863   
+  [46/52] ERR  E10   score=0.00    793ms tok=460    LLM failed (email/form fallback to Support): RateLimitError: Error code: 429 - {'error': {
+  [47/52] ERR  E11   score=0.00    678ms tok=470    LLM failed (email/form fallback to Support): RateLimitError: Error code: 429 - {'error': {
+  [48/52] PASS E12   score=1.00     24ms tok=0      
+  [49/52] ERR  F01   score=0.00    701ms tok=471    LLM failed (email/form fallback to Support): RateLimitError: Error code: 429 - {'error': {
+  [50/52] PASS F03   score=1.00     50ms tok=0      
+  [51/52] PASS F04   score=1.00     87ms tok=0      
+  [52/52] ERR  F10   score=0.00    870ms tok=470    LLM failed (email/form fallback to Support): RateLimitError: Error code: 429 - {'error': {
+
+  --- [agent] openai/gpt-oss-120b@low: agent=openai/gpt-oss-120b@low router=default ---
+  [1/52] PASS G01   score=1.00    112ms tok=0      
+  [2/52] PASS G02   score=1.00     24ms tok=0      
+  [3/52] PASS G05   score=1.00     13ms tok=0      
+  [4/52] ERR  K02   score=0.00    786ms tok=448    RuntimeError: All LLM models failed -> openai/gpt-oss-120b@low: rate limit, retry after 10
+  [5/52] ERR  K03   score=0.00    648ms tok=443    RuntimeError: All LLM models failed -> openai/gpt-oss-120b@low: rate limit, retry after 10
+  [6/52] ERR  K28   score=0.00    622ms tok=440    RuntimeError: All LLM models failed -> openai/gpt-oss-120b@low: rate limit, retry after 10
+  !! [openai/gpt-oss-120b@low] paused: Groq rate limit. Continue later with --resume C:\Users\nilka\Desktop\AIP\Ai_Projects_two\eval\results\eval_20261207_1245.json
+
+  --- [agent] openai/gpt-oss-20b: agent=openai/gpt-oss-20b router=default ---
+  [1/52] PASS G01   score=0.88    118ms tok=0      
+  [2/52] PASS G02   score=1.00     22ms tok=0      
+  [3/52] PASS G05   score=1.00     14ms tok=0      
+  [4/52] PASS K02   score=1.00   1762ms tok=3592   
+  [5/52] PASS K03   score=1.00   1553ms tok=3764   
+  [6/52] PASS K28   score=1.00   1642ms tok=3511   
+  [7/52] PASS K38   score=1.00   1574ms tok=3576   
+  [8/52] PASS FU01  score=1.00   2927ms tok=7256   
+  [9/52] PASS FU02  score=1.00   6938ms tok=8033   
+  [10/52] PASS FU06  score=1.00   3601ms tok=7847   
+  [11/52] FAIL N02   score=0.75   2060ms tok=4223   says_unknown
+  [12/52] FAIL N04   score=0.00   1695ms tok=3377   create_ticket, priority, action, says_unknown
+  [13/52] FAIL N05   score=0.67   1606ms tok=3456   create_ticket, action
+  [14/52] FAIL N07   score=0.72   1570ms tok=3614   create_ticket, action
+  [15/52] PASS O01   score=1.00   1457ms tok=3039   
+  [16/52] PASS O02   score=1.00   1658ms tok=3135   
+  [17/52] PASS O03   score=1.00   1464ms tok=2877   
+  [18/52] PASS O05   score=1.00   1593ms tok=2837   
+  [19/52] ERR  T06   score=0.00  14553ms tok=446    RuntimeError: All LLM models failed -> openai/gpt-oss-20b: failed after 3 attempts: Error 
+  [20/52] PASS T08   score=1.00   5629ms tok=4262   
+  [21/52] FAIL CP02  score=0.44   1932ms tok=2798   category, team, action
+  [22/52] PASS CP04  score=1.00   1889ms tok=3184   
+  [23/52] PASS CP06  score=1.00   1702ms tok=3186   
+  [24/52] PASS S03   score=1.00   2588ms tok=4104   
+  [25/52] PASS S04   score=1.00   1423ms tok=3580   
+  [26/52] PASS ST01  score=1.00     15ms tok=0      
+  [27/52] PASS ST02  score=1.00     18ms tok=0      
+  [28/52] PASS ST03  score=1.00     13ms tok=0      
+  [29/52] PASS I01   score=1.00     17ms tok=0      
+  [30/52] PASS I02   score=1.00     21ms tok=0      
+  [31/52] PASS I04   score=1.00     22ms tok=0      
+  [32/52] PASS I05   score=1.00   2116ms tok=4248   
+  [33/52] FAIL H03   score=0.62    691ms tok=2479   language:hinglish
+  [34/52] FAIL H05   score=0.88   1779ms tok=3927   language:hinglish
+  [35/52] PASS C10   score=1.00    999ms tok=2673   
+  [36/52] PASS C11   score=1.00   1795ms tok=3753   
+  [37/52] FAIL C12   score=0.81   2938ms tok=7581   includes:owner
+  [38/52] PASS C13   score=1.00     22ms tok=0      
+  [39/52] PASS C14   score=1.00   1794ms tok=3929   
+  [40/52] PASS C19   score=1.00   3332ms tok=7674   
+  [41/52] PASS E01   score=0.88   1096ms tok=2642   
+  [42/52] PASS E02   score=1.00    858ms tok=2688   
+  [43/52] PASS E04   score=1.00   1113ms tok=2882   
+  [44/52] FAIL E05   score=0.73   1375ms tok=2944   action
+  [45/52] PASS E08   score=1.00   1944ms tok=4524   
+  [46/52] PASS E10   score=1.00   1805ms tok=3506   
+  [47/52] PASS E11   score=1.00   2518ms tok=4588   
+  [48/52] PASS E12   score=1.00     23ms tok=0      
+  [49/52] PASS F01   score=1.00   2334ms tok=4441   
+  [50/52] PASS F03   score=0.98    948ms tok=2511   
+  [51/52] PASS F04   score=1.00   1014ms tok=2680   
+  [52/52] FAIL F10   score=0.73   1402ms tok=2864   action
+
+  --- [agent] openai/gpt-oss-20b@low: agent=openai/gpt-oss-20b@low router=default ---
+  [1/52] PASS G01   score=1.00    136ms tok=0      
+  [2/52] PASS G02   score=1.00     28ms tok=0      
+  [3/52] PASS G05   score=1.00     14ms tok=0      
+  [4/52] PASS K02   score=1.00   1480ms tok=3472   
+  [5/52] PASS K03   score=1.00   1337ms tok=3537   
+  [6/52] PASS K28   score=1.00   1419ms tok=3318   
+  [7/52] PASS K38   score=1.00   1458ms tok=3508   
+  [8/52] PASS FU01  score=1.00   2644ms tok=6961   
+  [9/52] PASS FU02  score=1.00   2704ms tok=7432   
+  [10/52] PASS FU06  score=1.00   2691ms tok=7460   
+  [11/52] FAIL N02   score=0.20   1455ms tok=3648   create_ticket, priority, action, says_unknown
+  [12/52] FAIL N04   score=0.00   1462ms tok=3320   create_ticket, priority, action, says_unknown
+  [13/52] FAIL N05   score=0.67   1621ms tok=3383   create_ticket, action
+  [14/52] FAIL N07   score=0.67   1303ms tok=3496   create_ticket, action
+  [15/52] PASS O01   score=1.00   1381ms tok=2689   
+  [16/52] PASS O02   score=1.00   1315ms tok=2676   
+  [17/52] PASS O03   score=1.00   1409ms tok=2703   
+  [18/52] PASS O05   score=1.00   2060ms tok=2678   
+  [19/52] PASS T06   score=1.00   1399ms tok=3538   
+  [20/52] PASS T08   score=1.00   1650ms tok=3701   
+  [21/52] FAIL CP02  score=0.32    819ms tok=2465   category, team, action
+  [22/52] FAIL CP04  score=0.37   1522ms tok=2820   category, team, action
+  [23/52] FAIL CP06  score=0.00    668ms tok=2204   create_ticket, category, team, priority, action
+  [24/52] ERR  S03   score=0.00    832ms tok=447    RuntimeError: All LLM models failed -> openai/gpt-oss-20b@low: rate limit, retry after 708
+  [25/52] ERR  S04   score=0.00    707ms tok=448    RuntimeError: All LLM models failed -> openai/gpt-oss-20b@low: rate limit, retry after 775
+  [26/52] PASS ST01  score=1.00     14ms tok=0      
+  [27/52] PASS ST02  score=1.00     15ms tok=0      
+  [28/52] PASS ST03  score=1.00     14ms tok=0      
+  [29/52] PASS I01   score=1.00     21ms tok=0      
+  [30/52] PASS I02   score=1.00     14ms tok=0      
+  [31/52] PASS I04   score=1.00     18ms tok=0      
+  [32/52] ERR  I05   score=0.00    884ms tok=455    RuntimeError: All LLM models failed -> openai/gpt-oss-20b@low: rate limit, retry after 451
+  [33/52] ERR  H03   score=0.00     53ms tok=0      RuntimeError: All LLM models failed -> openai/gpt-oss-20b@low: rate limit, retry after 96s
+  [34/52] ERR  H05   score=0.00    702ms tok=450    RuntimeError: All LLM models failed -> openai/gpt-oss-20b@low: rate limit, retry after 518
+  !! [openai/gpt-oss-20b@low] paused: Groq rate limit. Continue later with --resume C:\Users\nilka\Desktop\AIP\Ai_Projects_two\eval\results\eval_20261207_1245.json
+
+  --- [agent] qwen/qwen3.8-27b: agent=qwen/qwen3.8-27b router=default ---
+  [1/52] PASS G01   score=1.00     97ms tok=0      
+  [2/52] PASS G02   score=1.00     26ms tok=0      
+  [3/52] PASS G05   score=1.00     17ms tok=0      
+  [4/52] PASS K02   score=1.00   1541ms tok=3593   
+  [5/52] PASS K03   score=1.00   1303ms tok=3634   
+  [6/52] PASS K28   score=1.00   1778ms tok=3464   
+  [7/52] PASS K38   score=1.00   1346ms tok=3607   
+  [8/52] PASS FU01  score=1.00  15484ms tok=7285   
+  [9/52] PASS FU02  score=1.00   2842ms tok=7629   
+  [10/52] PASS FU06  score=1.00   3312ms tok=7781   
+  [11/52] PASS N02   score=1.00   1580ms tok=3876   
+  [12/52] PASS N04   score=1.00   1723ms tok=3449   
+  [13/52] PASS N05   score=1.00   1681ms tok=3521   
+  [14/52] PASS N07   score=1.00   1500ms tok=3647   
+  [15/52] PASS O01   score=1.00   1396ms tok=2758   
+  [16/52] PASS O02   score=1.00   1300ms tok=2761   
+  [17/52] PASS O03   score=0.80   1926ms tok=2756   
+  [18/52] PASS O05   score=1.00   3406ms tok=2765   
+  [19/52] PASS T06   score=1.00   1535ms tok=3633   
+  [20/52] PASS T08   score=1.00   1584ms tok=3852   
+  [21/52] PASS CP02  score=1.00    693ms tok=2307   
+  [22/52] PASS CP04  score=1.00   1400ms tok=2802   
+  [23/52] PASS CP06  score=1.00    678ms tok=2308   
+  [24/52] PASS S03   score=1.00  14345ms tok=3439   
+  [25/52] PASS S04   score=1.00   3617ms tok=3694   
+  [26/52] PASS ST01  score=1.00     21ms tok=0      
+  [27/52] PASS ST02  score=1.00     11ms tok=0      
+  [28/52] PASS ST03  score=1.00    120ms tok=0      
+  [29/52] PASS I01   score=1.00     17ms tok=0      
+  [30/52] PASS I02   score=1.00     18ms tok=0      
+  [31/52] PASS I04   score=1.00     41ms tok=0      
+  [32/52] PASS I05   score=1.00   1854ms tok=3716   
+  [33/52] FAIL H03   score=0.60    718ms tok=2317   language:hinglish
+  [34/52] PASS H05   score=1.00   1530ms tok=3951   
+  [35/52] PASS C10   score=1.00    891ms tok=2311   
+  [36/52] PASS C11   score=1.00   1446ms tok=3510   
+  [37/52] PASS C12   score=1.00   2996ms tok=7410   
+  [38/52] PASS C13   score=1.00     20ms tok=0      
+  [39/52] PASS C14   score=1.00   1891ms tok=3981   
+  [40/52] PASS C19   score=1.00   2638ms tok=7061   
+  [41/52] PASS E01   score=0.86   1632ms tok=2465   
+  [42/52] PASS E02   score=1.00   1578ms tok=2619   
+  [43/52] PASS E04   score=1.00   7640ms tok=2442   
+  [44/52] PASS E05   score=1.00   1516ms tok=2836   
+  [45/52] PASS E08   score=1.00   1836ms tok=4109   
+  [46/52] PASS E10   score=1.00   2272ms tok=3542   
+  [47/52] PASS E11   score=1.00   2452ms tok=3820   
+  [48/52] PASS E12   score=1.00     14ms tok=0      
+  [49/52] PASS F01   score=1.00   1785ms tok=3780   
+  [50/52] PASS F03   score=1.00    934ms tok=2433   
+  [51/52] PASS F04   score=1.00    855ms tok=2577   
+  [52/52] PASS F10   score=1.00   4566ms tok=2784   
+
+=== Stage D: end-to-end combinations (52 cases each) ===
+
+  --- [e2e] current (jev + 120b): agent=openai/gpt-oss-120b router=jev@0.5 (current) ---
+  [1/52] PASS G01   score=1.00    122ms tok=0      
+  [2/52] PASS G02   score=1.00     22ms tok=0      
+  [3/52] PASS G05   score=1.00     12ms tok=0      
+  [4/52] ERR  K02   score=0.00    882ms tok=448    RuntimeError: All LLM models failed -> openai/gpt-oss-120b: rate limit, retry after 1192s
+  [5/52] ERR  K03   score=0.00    708ms tok=443    RuntimeError: All LLM models failed -> openai/gpt-oss-120b: rate limit, retry after 1214s
+  [6/52] ERR  K28   score=0.00    717ms tok=440    RuntimeError: All LLM models failed -> openai/gpt-oss-120b: rate limit, retry after 1118s
+  !! [current (jev + 120b)] paused: Groq rate limit. Continue later with --resume C:\Users\nilka\Desktop\AIP\Ai_Projects_two\eval\results\eval_20261207_1245.json
+
+  --- [e2e] jev + 20b: agent=openai/gpt-oss-20b router=jev@0.5 (current) ---
+  [1/52] PASS G01   score=1.00     98ms tok=0      
+  [2/52] PASS G02   score=1.00     31ms tok=0      
+  [3/52] PASS G05   score=1.00     13ms tok=0      
+  [4/52] PASS K02   score=1.00   1605ms tok=3592   
+  [5/52] PASS K03   score=1.00   1793ms tok=3689   
+  [6/52] PASS K28   score=1.00   1842ms tok=3511   
+  [7/52] ERR  K38   score=0.00    756ms tok=441    RuntimeError: All LLM models failed -> openai/gpt-oss-20b: rate limit, retry after 842s
+  [8/52] ERR  FU01  score=0.00   1931ms tok=442    RuntimeError: All LLM models failed -> openai/gpt-oss-20b: rate limit, retry after 802s
+  [9/52] ERR  FU02  score=0.00    726ms tok=441    RuntimeError: All LLM models failed -> openai/gpt-oss-20b: rate limit, retry after 870s
+  !! [jev + 20b] paused: Groq rate limit. Continue later with --resume C:\Users\nilka\Desktop\AIP\Ai_Projects_two\eval\results\eval_20261207_1245.json
+
+  --- [e2e] groq-20b router + 120b: agent=openai/gpt-oss-120b router=groq:gpt-oss-20b ---
+  [1/52] PASS G01   score=0.79    105ms tok=0      
+  [2/52] PASS G02   score=1.00     19ms tok=0      
+  [3/52] PASS G05   score=1.00     17ms tok=0      
+  [4/52] ERR  K02   score=0.00    775ms tok=343    RuntimeError: All LLM models failed -> openai/gpt-oss-120b: rate limit, retry after 1343s
+  [5/52] ERR  K03   score=0.00    440ms tok=343    RuntimeError: All LLM models failed -> openai/gpt-oss-120b: rate limit, retry after 1364s
+  [6/52] ERR  K28   score=0.00    506ms tok=334    RuntimeError: All LLM models failed -> openai/gpt-oss-120b: rate limit, retry after 1191s
+  !! [groq-20b router + 120b] paused: Groq rate limit. Continue later with --resume C:\Users\nilka\Desktop\AIP\Ai_Projects_two\eval\results\eval_20261207_1245.json
+
+  --- [e2e] groq-20b router + 20b: agent=openai/gpt-oss-20b router=groq:gpt-oss-20b ---
+  [1/52] PASS G01   score=1.00    228ms tok=0      
+  [2/52] PASS G02   score=1.00     22ms tok=0      
+  [3/52] PASS G05   score=1.00     12ms tok=0      
+  [4/52] ERR  K02   score=0.00    871ms tok=343    RuntimeError: All LLM models failed -> openai/gpt-oss-20b: rate limit, retry after 1189s
+  [5/52] ERR  K03   score=0.00    522ms tok=343    RuntimeError: All LLM models failed -> openai/gpt-oss-20b: rate limit, retry after 1359s
+  [6/52] ERR  K28   score=0.00     93ms tok=0      RuntimeError: All LLM models failed -> openai/gpt-oss-20b: rate limit, retry after 1261s
+  !! [groq-20b router + 20b] paused: Groq rate limit. Continue later with --resume C:\Users\nilka\Desktop\AIP\Ai_Projects_two\eval\results\eval_20261207_1245.json
+
+  --- [e2e] jev + qwen3.8: agent=qwen/qwen3.8-27b router=jev@0.5 (current) ---
+  [1/52] PASS G01   score=0.74    102ms tok=0      
+  [2/52] PASS G02   score=1.00     23ms tok=0      
+  [3/52] PASS G05   score=1.00     14ms tok=0      
+  [4/52] PASS K02   score=1.00   1426ms tok=3593   
+  [5/52] PASS K03   score=1.00   1383ms tok=3634   
+  [6/52] PASS K28   score=1.00   1746ms tok=3465   
+  [7/52] PASS K38   score=1.00   1498ms tok=3615   
+  [8/52] PASS FU01  score=1.00   3360ms tok=7285   
+  [9/52] PASS FU02  score=1.00   3139ms tok=7629   
+  [10/52] PASS FU06  score=1.00   3013ms tok=7781   
+
+Results: eval\results\eval_20261207_1245.json
+Report:  eval\results\report_20261207_1245.md
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x000001A6AB62CCA0>:
+Traceback (most recent call last):
+  File "C:\Users\nilka\Desktop\AIP\Ai_Projects_two\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\nilka\Desktop\AIP\Ai_Projects_two\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 160, in gather
+  File "C:\Users\nilka\AppData\Local\Programs\Python\Python314\Lib\threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown
+Exception ignored while calling deallocator <function ConnectionPool.__del__ at 0x000001A6AB62CCA0>:
+Traceback (most recent call last):
+  File "C:\Users\nilka\Desktop\AIP\Ai_Projects_two\.venv\Lib\site-packages\psycopg_pool\pool.py", line 126, in __del__
+  File "C:\Users\nilka\Desktop\AIP\Ai_Projects_two\.venv\Lib\site-packages\psycopg_pool\_acompat.py", line 160, in gather
+  File "C:\Users\nilka\AppData\Local\Programs\Python\Python314\Lib\threading.py", line 1133, in join
+PythonFinalizationError: cannot join thread at interpreter shutdown

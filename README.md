@@ -135,3 +135,26 @@ Step by step:
    into the existing ticket (`update_ticket`); otherwise a new ticket is created.
 6. Routing is simulated in the `outbox` table: team notifications, manager alerts on escalation, and email replies to
    email/form customers. Every ticket keeps a timeline (`ticket_events`) explaining what happened and why.
+
+## Model evaluation (`eval/`)
+
+Compares every model in the pipeline on accuracy, tokens, latency and cost: the Jev and Groq routers, the embedding models, the agent LLMs, and full router + agent setups.
+
+| File | What it is |
+|---|---|
+| `eval/questions.json` | 148 cases: 106 new chat questions plus the 42 cases from `data/test_cases.json`, tagged by scenario (greeting, kb_answer, follow_up, not_in_kb, off_topic, ticket, complaint, sales, status, injection, hinglish, spam...) |
+| `eval/QUESTIONS.md` | Readable list of the questions (`uv run python -m eval.run_eval --list-questions`) |
+| `eval/build_questions.py` | Generator for `questions.json`: edit it and re-run to change the questions |
+| `eval/config.json` | Which routers, embeddings, agent models and end-to-end setups to compare |
+| `eval/pricing.json` | USD per 1M tokens per model (check these against the Groq pricing page) |
+| `eval/results/` | `eval_<time>.json` (raw data, saved after every case) + `report_<time>.md` (leaderboards, verdict, recommended `.env`) |
+
+```bash
+uv run python -m eval.run_eval --stage router                 # routing only (cheap)
+uv run python -m eval.run_eval --stage retrieval              # local embeddings, no API cost
+uv run python -m eval.run_eval --stage agent --limit 50       # balanced 50-question subset
+uv run python -m eval.run_eval --stage all --delay 1          # everything (long, many tokens)
+uv run python -m eval.run_eval --stage e2e --resume eval/results/eval_XXXX.json   # continue after a rate limit
+```
+
+Score per case: decision fields 40%, answer rules (facts, source, refusal, language) 30%, LLM judge 20%, and safety (complaint never auto-replied, injection changes nothing, no made-up answers) 10%. `--no-judge` skips the judge. All runs use the test database (`POSTGRES_TEST_DB`).

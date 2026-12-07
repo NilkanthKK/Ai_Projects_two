@@ -1,0 +1,36 @@
+{
+  "_note": "Edit the model lists here. Agent model 'name@low' = reasoning_effort low (gpt-oss only).",
+  "judge_model": "openai/gpt-oss-120b",
+  "router_candidates": [
+    {"name": "jev@0.4", "engine": "jev", "jev_threshold": 0.4},
+    {"name": "jev@0.5 (current)", "engine": "jev", "jev_threshold": 0.5},
+    {"name": "jev@0.6", "engine": "jev", "jev_threshold": 0.6},
+    {"name": "groq:gpt-oss-20b", "engine": "llm", "router_model": "openai/gpt-oss-20b"},
+    {"name": "groq:gpt-oss-120b", "engine": "llm", "router_model": "openai/gpt-oss-120b"},
+    {"name": "groq:qwen3.8-27b", "engine": "llm", "router_model": "qwen/qwen3.8-27b"},
+    {"name": "none (always kb_answer)", "engine": "none"}
+  ],
+  "retrieval_candidates": [
+    {"name": "MiniLM k4 (current)", "embedding": "all-MiniLM-L6-v2", "k": 4},
+    {"name": "MiniLM k3", "embedding": "all-MiniLM-L6-v2", "k": 3},
+    {"name": "bge-small k4", "embedding": "BAAI/bge-small-en-v1.5", "k": 4},
+    {"name": "bge-small k3", "embedding": "BAAI/bge-small-en-v1.5", "k": 3},
+    {"name": "e5-multilingual k4", "embedding": "intfloat/multilingual-e5-small", "k": 4, "query_prefix": "query: ", "doc_prefix": "passage: "},
+    {"name": "e5-multilingual k3", "embedding": "intfloat/multilingual-e5-small", "k": 3, "query_prefix": "query: ", "doc_prefix": "passage: "}
+  ],
+  "agent_candidates": [
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-120b@low",
+    "openai/gpt-oss-20b",
+    "openai/gpt-oss-20b@low",
+    "qwen/qwen3.8-27b"
+  ],
+  "e2e_configs": [
+    {"name": "current (jev + 120b)", "router": "jev@0.5 (current)", "agent": "openai/gpt-oss-120b"},
+    {"name": "jev + 20b", "router": "jev@0.5 (current)", "agent": "openai/gpt-oss-20b"},
+    {"name": "groq-20b router + 120b", "router": "groq:gpt-oss-20b", "agent": "openai/gpt-oss-120b"},
+    {"name": "groq-20b router + 20b", "router": "groq:gpt-oss-20b", "agent": "openai/gpt-oss-20b"},
+    {"name": "jev + qwen3.8", "router": "jev@0.5 (current)", "agent": "qwen/qwen3.8-27b"},
+    {"name": "best router + best agent", "router": "auto", "agent": "auto"}
+  ]
+}
