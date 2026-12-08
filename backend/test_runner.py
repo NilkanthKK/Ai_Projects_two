@@ -1,9 +1,15 @@
 """
-Runs data/test_cases.json against the assistant.
+Model evaluation from one command: the 40 questions of eval/questions.json on every model in EVAL_MODELS,
+then the table (accuracy, latency, tokens, cost) and the failed questions.
 
-    uv run python -m backend.test_runner            # all cases
-    uv run python -m backend.test_runner C01 E02    # selected cases
+    uv run python -m backend.test_runner                     # all 40 questions, all models
+    uv run python -m backend.test_runner K01 T02 CP01        # only these question ids
+    uv run python -m backend.test_runner --limit 20          # balanced 20-question subset
+    uv run python -m backend.test_runner --resume eval/results/20261208_1152   # continue a stopped run
+    uv run python -m backend.test_runner --old               # old check: data/test_cases.json (42 cases)
+    uv run python -m backend.test_runner --old C01 E02       # old check, selected cases
 
+Reports: eval/results/<time>/agent__<model>.json = {"summary": {...}, "rows": [{"case": ..., "outcome": ...}]}.
 Runs on a fresh test database (POSTGRES_TEST_DB) so the real support_db is never touched.
 """
 import os
@@ -102,11 +108,31 @@ def run_tests(cases, delay_sec: float = 0.0, progress_cb=None, db_name: str = TE
     return rows, tickets
 
 
-if __name__ == "__main__":
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
+# Models compared by `uv run python -m backend.test_runner` (edit this list to add / remove models).
+# "@low" = reasoning_effort low (gpt-oss only): fewer output tokens.
+EVAL_MODELS = [
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-120b@low",
+    "openai/gpt-oss-20b",
+    "qwen/qwen3.8-27b",
+]
+EVAL_DEFAULT_ARGS = ["--no-judge", "--delay", "1"]   # no LLM judge (pass % does not need it), 1 s between cases
+
+
+def run_model_eval(argv: list):
+    """eval/questions.json (40 cases) on every model in EVAL_MODELS, then the summary table + failures.
+    Reports: eval/results/<time>/agent__<model>.json  ({"summary": ..., "rows": [{"case", "outcome"}]})."""
+    from eval import summary
+    extra = ["--ids", *argv] if argv and not argv[0].startswith("-") else argv   # bare ids -> --ids K01 T02
+    sys.argv = ["eval.summary", "--failures", "--run", "--stage", "agent", "--models", ",".join(EVAL_MODELS),
+                *EVAL_DEFAULT_ARGS, *extra]
+    summary.main()
+
+
+def run_legacy(ids: list):
+    """Old mode: data/test_cases.json (42 cases) on the production model, pass/fail per field."""
     all_cases = load_cases()
-    wanted = set(sys.argv[1:])
+    wanted = set(ids)
     selected = [c for c in all_cases if not wanted or c["id"] in wanted]
     results, test_tickets = run_tests(selected, progress_cb=lambda i, n, cid: print(f"[{i + 1}/{n}] {cid}...", flush=True))
     print()
@@ -118,3 +144,13 @@ if __name__ == "__main__":
             print(f"        failed: {r.get('Failed fields')} | reason: {r.get('Reason', '')[:160]}")
     passed = sum(1 for r in results if r["Status"] == "✅ Pass")
     print(f"\nPassed {passed}/{len(results)} | tickets in test DB: {len(test_tickets)}")
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    args = sys.argv[1:]
+    if args[:1] == ["--old"]:
+        run_legacy(args[1:])
+    else:
+        run_model_eval(args)

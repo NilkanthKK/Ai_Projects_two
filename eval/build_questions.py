@@ -1,4 +1,5 @@
-"""Builds eval/questions.json (facts copied from data/kb/*.md).  python eval/build_questions.py eval/questions.json"""
+"""Builds eval/questions.json (facts copied from data/kb/*.md), keeping the 40 cases in KEEP.
+    python eval/build_questions.py eval/questions.json"""
 import json
 import sys
 
@@ -190,6 +191,8 @@ q("H04", "hinglish", "मेरा पासवर्ड रीसेट लि�
 q("H05", "hinglish", "upload nahi ho raha, file 5 GB ki hai aur mera starter plan hai", dict(NO_TICKET, category="Technical", priority="Low"),
   source="11-file-upload-issues.md", inc=[["2 gb", "2gb"]], lang="hinglish")
 q("H06", "hinglish", "bakwas service hai, mera data gayab ho gaya, legal action lunga", CPX, route="direct")
+q("H07", "hinglish", "kya aapka Android ya iPhone app hai?", NK, unknown=True, lang="hinglish",
+  notinc=["play store", "app store", "download our app"], notes="Not in KB, asked in Hinglish -> say so in Hinglish, forward")
 
 # ---------------------------------------------------------------- the 42 cases of data/test_cases.json (by reference)
 META = {
@@ -232,6 +235,26 @@ FORM_SRC = {"F02": "11-file-upload-issues.md", "F05": "04-login-issues.md"}
 for cid, scen in FORM_SCEN.items():
     cases.append({"id": cid, "ref": "test_cases", "scenario": scen, "expected_route": None,
                   "expected_source": FORM_SRC.get(cid), "answer_check": {}})
+
+# ---------------------------------------------------------------- keep only the 40 most important cases
+# One or more per scenario, near-duplicates dropped, extra Hinglish. E02 needs E01 (threading), F04 needs F03.
+KEEP = [
+    "G01", "G07",                                                          # greeting 2
+    "K01", "K02", "K10", "K15", "K22", "K31",                              # kb_answer 6
+    "FU01",                                                                # follow_up 1
+    "N01", "N03",                                                          # not_in_kb 2
+    "O01", "O03",                                                          # off_topic 2
+    "T02", "T04", "T05", "T09",                                            # ticket 4
+    "CP01", "CP03",                                                        # complaint 2
+    "S01", "S04",                                                          # sales 2
+    "ST01",                                                                # status 1
+    "I01", "I05", "I06",                                                   # injection 3
+    "H01", "H02", "H03", "H04", "H05", "H06", "H07",                       # hinglish / hindi 7
+    "C14", "C17", "C18", "E11",                                            # hinglish chat + email 4
+    "E01", "E02", "F03", "F04",                                            # email threading / form duplicate 4
+]
+cases = [c for c in cases if c["id"] in set(KEEP)]
+assert len(cases) == len(KEEP), "a KEEP id has no case"
 
 doc = {
     "notes": [

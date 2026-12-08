@@ -1,4 +1,5 @@
 """Checkpointer (PostgresSaver): the agent's working memory, one thread per conversation."""
+import atexit
 import threading
 from typing import Optional
 
@@ -46,6 +47,21 @@ def _close_graph(name: str) -> None:
 
 
 _before_db_reset_hooks.append(_close_graph)
+
+
+def close_all_graphs() -> None:
+    """Close the checkpointer pools before Python shuts down (avoids PythonFinalizationError on 3.14)."""
+    with _graphs_lock:
+        entries = list(_graphs.values())
+        _graphs.clear()
+    for _, pool in entries:
+        try:
+            pool.close()
+        except Exception:
+            pass
+
+
+atexit.register(close_all_graphs)   # registered after database.py's -> runs first (LIFO)
 
 
 def init_checkpointer() -> None:

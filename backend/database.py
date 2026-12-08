@@ -1,4 +1,5 @@
 """PostgreSQL storage: conversations, messages, tickets, ticket events, simulated outbox (.env -> POSTGRES_*)."""
+import atexit
 import re
 import json
 import os
@@ -74,6 +75,21 @@ def _close_pool(name: str) -> None:
         pool = _pools.pop(name, None)
     if pool:
         pool.close()
+
+
+def close_all_pools() -> None:
+    """Close every pool before Python shuts down (otherwise Python 3.14 prints PythonFinalizationError)."""
+    with _pools_lock:
+        pools = list(_pools.values())
+        _pools.clear()
+    for pool in pools:
+        try:
+            pool.close()
+        except Exception:
+            pass
+
+
+atexit.register(close_all_pools)
 
 
 class _Conn:
